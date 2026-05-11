@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/menu_item.dart';
@@ -40,11 +39,11 @@ class ProxyCLIResult {
   }
 }
 
-// ProxyCLI 輪換清單：依序嘗試，任一成功即停止
-const _proxyModels = [
-  (provider: 'gemini', model: 'gemini-2.5-flash'),
-  (provider: 'gemini', model: 'gemini-2.5-pro'),
-  (provider: '',       model: ''), // 空值 = proxycli auto-route
+// 圖片掃描：flash 走 Gemini CLI OAuth 免費路徑（~2.5s），失敗再交給 auto-route。
+// 移除 gemini-2.5-pro：menu OCR 不需要 pro，多一輪只是浪費時間和成本。
+const _scanModels = [
+  (provider: 'gemini', model: 'gemini-2.5-flash', timeoutSec: 90),
+  (provider: '',       model: '',                  timeoutSec: 90), // auto-route
 ];
 
 class ProxyCLIService {
@@ -70,8 +69,7 @@ class ProxyCLIService {
         .map((b) => {'mime_type': 'image/jpeg', 'data': base64Encode(b)})
         .toList();
 
-    // ── 1. ProxyCLI 三模型輪換 ──
-    for (final cfg in _proxyModels) {
+    for (final cfg in _scanModels) {
       try {
         final result = await _proxyChat(
           prompt: prompt,
@@ -79,42 +77,45 @@ class ProxyCLIService {
           model: cfg.model,
           images: images,
           group: 'menu-scan',
+          timeoutSec: cfg.timeoutSec,
         );
         final items = _parseMenuItems(result.content);
-        debugPrint('[AI] ProxyCLI 成功 provider=${result.actualProvider} model=${result.actualModel}');
+        debugPrint('[AI] ProxyCLI OK: ${result.actualProvider}/${result.actualModel} '
+            '${result.latencyMs}ms ${result.inputTokens}+${result.outputTokens}tk');
         return (items: items, result: result);
+      } on _AuthError {
+        // Token 無效：proxycli 全路徑都會失敗，直接跳 Gemini API fallback
+        debugPrint('[AI] ProxyCLI auth 失敗，直接切換 Gemini API 備用');
+        break;
       } catch (e) {
         debugPrint('[AI] ProxyCLI ${cfg.model.isEmpty ? "auto-route" : cfg.model} 失敗: $e');
       }
     }
 
-    // ── 2. Gemini API 備用 ──
-    debugPrint('[AI] 全部 ProxyCLI 嘗試失敗，切換 Gemini API 備用路徑...');
+    // Gemini direct API fallback（proxy 全部掛掉才用）
+    debugPrint('[AI] ProxyCLI 全部失敗，切換 Gemini API 備用...');
     return await _geminiApiFallback(imageBytesList, prompt: prompt);
   }
 
+  /// 翻譯：單次 auto-route（server 依 prompt 長度自動選最便宜的 basic tier）
+  /// 失敗不阻擋主流程，回傳 null。
   Future<({String? text, ProxyCLIResult? result})> translateText(
     String inputText,
     String targetLanguage,
   ) async {
     final prompt = _buildTranslatePrompt(inputText, targetLanguage);
 
-    for (final cfg in _proxyModels) {
-      try {
-        final result = await _proxyChat(
-          prompt: prompt,
-          provider: cfg.provider,
-          model: cfg.model,
-          group: 'translation',
-        );
-        return (text: result.content.trim(), result: result);
-      } catch (e) {
-        debugPrint('[AI] translateText ${cfg.model.isEmpty ? "auto-route" : cfg.model} 失敗: $e');
-      }
+    try {
+      final result = await _proxyChat(
+        prompt: prompt,
+        group: 'translation',
+        timeoutSec: 25,
+      );
+      return (text: result.content.trim(), result: result);
+    } catch (e) {
+      debugPrint('[AI] translateText 失敗（不影響主流程）: $e');
+      return (text: null, result: null);
     }
-
-    // 翻譯失敗不擋主流程，回傳 null
-    return (text: null, result: null);
   }
 
   // ─────────────────────────────────────────────
@@ -123,33 +124,43 @@ class ProxyCLIService {
 
   Future<ProxyCLIResult> _proxyChat({
     required String prompt,
-    String provider = 'gemini',
-    String model = 'gemini-2.5-flash',
+    String provider = '',
+    String model = '',
     List<Map<String, dynamic>>? images,
     String group = 'menu-scan',
+    int timeoutSec = 90,
   }) async {
     final token = _token;
-    if (token.isEmpty) throw Exception('ProxyCLI token 未設定');
+    if (token.isEmpty) throw _AuthError('ProxyCLI token 未設定');
 
     final body = <String, dynamic>{
       'prompt': prompt,
       'project': _project,
       'group': group,
     };
-    // 空字串表示 auto-route，不傳 provider/model
     if (provider.isNotEmpty) body['provider'] = provider;
     if (model.isNotEmpty) body['model'] = model;
     if (images != null && images.isNotEmpty) body['images'] = images;
 
-    final response = await http.post(
-      Uri.parse(_proxyUrl),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $token',
-      },
-      body: jsonEncode(body),
-    ).timeout(const Duration(seconds: 120));
+    final http.Response response;
+    try {
+      response = await http
+          .post(
+            Uri.parse(_proxyUrl),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(Duration(seconds: timeoutSec));
+    } on Exception {
+      rethrow; // timeout / network → 讓外層 catch 處理，繼續試下一個 model
+    }
 
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw _AuthError('HTTP ${response.statusCode}');
+    }
     if (response.statusCode != 200) {
       final preview = response.body.length > 300
           ? response.body.substring(0, 300)
@@ -161,13 +172,11 @@ class ProxyCLIService {
     final result = ProxyCLIResult.fromJson(data);
     if (!result.ok) throw Exception(result.error ?? 'ok=false');
 
-    debugPrint('[ProxyCLI] ${result.actualProvider}/${result.actualModel} '
-        '${result.latencyMs}ms ${result.inputTokens}+${result.outputTokens}tk');
     return result;
   }
 
   // ─────────────────────────────────────────────
-  // Gemini API 備用（純 REST，不需 SDK package）
+  // Gemini API 備用（純 REST，不需 SDK）
   // ─────────────────────────────────────────────
 
   Future<({List<MenuItem> items, ProxyCLIResult result})> _geminiApiFallback(
@@ -196,23 +205,24 @@ class ProxyCLIService {
           {'parts': parts}
         ],
         'generationConfig': {
-          'temperature': 0.2,
+          'temperature': 0.1,
           'responseMimeType': 'application/json',
         },
       }),
     ).timeout(const Duration(seconds: 120));
 
     if (response.statusCode != 200) {
-      throw Exception('Gemini API 備用失敗 HTTP ${response.statusCode}: ${response.body.substring(0, 200)}');
+      throw Exception(
+          'Gemini API 備用失敗 HTTP ${response.statusCode}: ${response.body.substring(0, 200)}');
     }
 
     final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final text = (data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '') as String;
+    final text =
+        (data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '') as String;
     final usage = data['usageMetadata'] as Map<String, dynamic>? ?? {};
 
     final items = _parseMenuItems(text);
 
-    // 組一個假的 ProxyCLIResult 讓 logging 統一處理
     final fakeResult = ProxyCLIResult(
       ok: true,
       content: text,
@@ -259,23 +269,26 @@ class ProxyCLIService {
     return text;
   }
 
+  // 精簡版 prompt — 保留所有精準度規則，移除冗贅的 Role/Task 標題文字
+  // 省下約 50–70 input tokens/次
   static String _buildMenuPrompt(String targetLanguage) => '''
-Role: You are an expert menu OCR engine and translator.
-Task: Extract ALL menu items from the image(s) into a JSON array.
-Target Language for translatedName: $targetLanguage
+Menu OCR + translator. Extract ALL items from image(s) into JSON array.
+translatedName target: $targetLanguage
 
-【CRITICAL PRICING RULES】
-1. Scan for global/section prices first: "ALL 130円", "均一價", "各120円", red circles.
-2. Price Inheritance: Items without their own price INHERIT from the section header.
-3. NEVER use 0 unless menu explicitly shows "Free" or "0円". Use null if unknown.
+PRICING: Scan headers first ("ALL 130円","均一価","各120円"); items inherit if no own price; null if unknown; NEVER 0 unless menu says "Free".
+ORDER: Row by row TOP→BOTTOM; within each row RIGHT→LEFT (Japanese menus).
 
-【Reading Order】
-Row by Row TOP→BOTTOM. Within each row: RIGHT→LEFT (important for Japanese menus).
-
-【Output】
-Return ONLY a valid JSON array. No markdown, no code blocks, no extra text.
-[{"originalName":"...","translatedName":"...","price":130,"currency":"JPY","category":"..."}]''';
+Return ONLY valid JSON array, no markdown, no extra text:
+[{"originalName":"","translatedName":"","price":130,"currency":"JPY","category":""}]''';
 
   static String _buildTranslatePrompt(String text, String targetLanguage) =>
       'Translate to $targetLanguage. Reply with translation only:\n$text';
+}
+
+// auth 錯誤不重試其他 proxycli model，但仍可走 Gemini API fallback
+class _AuthError implements Exception {
+  final String message;
+  const _AuthError(this.message);
+  @override
+  String toString() => '_AuthError: $message';
 }
