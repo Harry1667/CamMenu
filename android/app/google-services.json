@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "499509396772",
+    "project_id": "cammenuapp",
+    "storage_bucket": "cammenuapp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:499509396772:android:0f76a4be9faa630897dfb1",
+        "android_client_info": {
+          "package_name": "com.harryhwa.cam_menu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCdPOw1gVNHN2jpG6COuZl6rb7Dd4a9Ovo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,228 @@
+import 'dart:io';
+import 'dart:convert'; // 用來轉 Base64
+import 'dart:typed_data';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart'; // 剛剛安裝的壓縮套件
+
+class DatabaseService {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+
+  // 注意：我們移除了 FirebaseStorage 的變數，因為用不到了
+
+  Future<String?> saveScanRecord({
+    required File imageFile,
+    required String aiResultText,
+    required String modelUsed,
+    List<dynamic>? menuItems,
+  }) async {
+    User? user = _auth.currentUser;
+    if (user == null) {
+      debugPrint("⚠️ 未登入用戶，跳過儲存");
+      return null;
+    }
+
+    try {
+      String uid = user.uid;
+      
+      debugPrint("🚀 正在壓縮圖片以符合 Firestore 限制...");
+
+      // 1. 強力壓縮圖片 (目標：小於 1MB，建議 500KB 左右)
+      // 我們把解析度限制在 800x800，品質降到 60%，這樣檔案會非常小
+      Uint8List? compressedBytes = await FlutterImageCompress.compressWithFile(
+        imageFile.absolute.path,
+        minWidth: 800,
+        minHeight: 800,
+        quality: 60, 
+      );
+
+      if (compressedBytes == null) {
+        throw Exception("圖片壓縮失敗");
+      }
+
+      // 2. 轉成 Base64 字串
+      String base64Image = base64Encode(compressedBytes);
+      debugPrint("✅ 圖片轉碼成功 (長度: ${base64Image.length})");
+
+      // 3. 直接寫入 Firestore (注意：我們存的是 'image_base64' 而不是 'image_url')
+      DocumentReference docRef = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('history')
+          .add({
+        'created_at': FieldValue.serverTimestamp(),
+        'image_base64': base64Image,  // 🔥 關鍵改變：存字串
+        'raw_ai_text': aiResultText,
+        'menu_items': menuItems ?? [],
+        'model_used': modelUsed,
+        'is_favorite': false,
+      });
+
+      debugPrint("✅ Firestore 資料儲存成功！ID: ${docRef.id}");
+      return docRef.id;
+
+    } catch (e) {
+      debugPrint("❌ 儲存失敗: $e");
+      return null;
+    }
+  }
+
+  /// [NEW] 階段二：更新訂單資訊
+  /// 當用戶在購物車按下「確認/結帳」時呼叫此函式
+  Future<void> updateOrderRecord({
+    required String docId, // 這是 saveScanRecord 回傳的那個 ID
+    required List<Map<String, dynamic>> selectedItems, // 用戶選中的菜 (quantity > 0)
+    required double totalPrice,
+    required String currency,
+  }) async {
+    User? user = _auth.currentUser;
+    if (user == null) return;
+
+    try {
+      debugPrint("🚀 更新訂單紀錄: $docId, 項目數: ${selectedItems.length}");
+
+      await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('history')
+          .doc(docId)
+          .update({ // 使用 update 只更新特定欄位，不會覆蓋圖片
+        'selected_items': selectedItems, // 這是你真正吃的
+        'total_price': totalPrice,
+        'currency': currency,
+        'has_ordered': true, // 標記為「有實際點餐」
+        'updated_at': FieldValue.serverTimestamp(),
+      });
+      
+      debugPrint("✅ 訂單更新成功！");
+    } catch (e) {
+      debugPrint("❌ 更新訂單失敗: $e");
+      // 這裡可以選擇不拋出錯誤，因為就算失敗，至少原始掃描還在
+    }
+  }
+
+  /// 刪除歷史紀錄
+  Future<void> deleteScanRecord(String uid, String docId) async {
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('history')
+          .doc(docId)
+          .delete();
+      debugPrint("✅ 紀錄已刪除: $docId");
+    } catch (e) {
+      debugPrint("❌ 刪除失敗: $e");
+      throw e;
+    }
+  }
+
+  /// [NEW] 徹底刪除用戶所有雲端資料 (App Store Requirement)
+  Future<void> deleteUserData(String uid) async {
+    try {
+      debugPrint("🔥 開始刪除用戶雲端資料: $uid");
+      
+      // 1. 刪除 History 子集合中的所有文件
+      // 注意：Client 端無法直接刪除整個集合，必須遍歷刪除
+      final historySnapshot = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('history')
+          .get();
+
+      for (var doc in historySnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      // 2. 刪除 User 文件本身
+      await _firestore.collection('users').doc(uid).delete();
+      
+      debugPrint("✅ 雲端資料清除完畢");
+    } catch (e) {
+      debugPrint("❌ 刪除雲端資料失敗: $e");
+      // 不拋出錯誤，確保 Auth 刪除流程能繼續
+    }
+  }
+
+  // Pending migration: Base64 Avatar
+  // 目前因為拿不到 URL，所以暫時無法更新 auth.photoURL
+  Future<String?> updateUserAvatar(File imageFile) async {
+      debugPrint("⚠️ (Base64 Mode) Avatar update momentarily disabled to save costs.");
+      return null;
+  }
+
+  /// [NEW] 更新用戶訂閱狀態 (Sync Purchase to Cloud)
+  Future<void> updateUserSubscription(String uid, {
+    required bool isPro,
+    required DateTime? expirationDate,
+    required String? subscriptionType,
+  }) async {
+    try {
+      debugPrint("☁️ Syncing Subscription to Cloud: Pro=$isPro, Exp=$expirationDate");
+      await _firestore.collection('users').doc(uid).set({
+        'is_pro': isPro,
+        'pro_expiration': expirationDate, // Firestore handles DateTime
+        'subscription_type': subscriptionType,
+        'subscription_updated_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)); // Merge so we don't wipe other user data
+      debugPrint("✅ Subscription Cloud Sync Success");
+    } catch (e) {
+      debugPrint("❌ Subscription Cloud Sync Failed: $e");
+      // Don't throw, just log. Local purchase is what matters most for UX immediately.
+    }
+  }
+
+  /// [NEW] 獲取用戶訂閱狀態 (Restore from Cloud)
+  Future<Map<String, dynamic>?> getUserSubscription(String uid) async {
+    try {
+      debugPrint("☁️ Fetching Subscription from Cloud...");
+      final doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data()!;
+        debugPrint("✅ Found Cloud Subscription Data");
+        return {
+          'is_pro': data['is_pro'] ?? false,
+          'pro_expiration': (data['pro_expiration'] as Timestamp?)?.toDate(),
+          'subscription_type': data['subscription_type'],
+        };
+      }
+      return null;
+    } catch (e) {
+      debugPrint("❌ Fetch Subscription Failed: $e");
+      return null;
+    }
+  }
+  /// [NEW] 更新用戶今日用量 (Sync Usage to Cloud)
+  Future<void> updateUserDailyUsage(String uid, int usage, String date) async {
+    try {
+      debugPrint("☁️ Syncing Daily Usage: $usage (Date: $date)");
+       await _firestore.collection('users').doc(uid).set({
+        'daily_usage': usage,
+        'last_usage_date': date,
+        'usage_updated_at': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("❌ Usage Sync Failed: $e");
+    }
+  }
+
+  /// [NEW] 獲取用戶今日用量 (Restore from Cloud)
+  Future<Map<String, dynamic>?> getUserDailyUsage(String uid) async {
+    try {
+      final doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data()!;
+        return {
+          'daily_usage': data['daily_usage'] ?? 0,
+          'last_usage_date': data['last_usage_date'],
+        };
+      }
+      return null;
+    } catch (e) {
+       debugPrint("❌ Fetch Usage Failed: $e");
+       return null;
+    }
+  }
+}

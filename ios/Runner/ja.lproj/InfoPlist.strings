@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "このアプリはメニューをスキャンするためにカメラへのアクセスが必要です。";
+"NSPhotoLibraryUsageDescription" = "このアプリはメニューの写真をアップロードするためにフォトライブラリへのアクセスが必要です。";

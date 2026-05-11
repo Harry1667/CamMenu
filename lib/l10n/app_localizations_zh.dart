@@ -1,0 +1,1367 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => '智能菜單翻譯';
+
+  @override
+  String get myOrders => '我的訂單';
+
+  @override
+  String get selectedPhotos => '已選照片';
+
+  @override
+  String get clearAll => '清除全部';
+
+  @override
+  String processPhotos(Object count) {
+    return '翻譯 $count 張照片';
+  }
+
+  @override
+  String get newOrder => '新訂單';
+
+  @override
+  String get noOrdersYet => '尚無訂單';
+
+  @override
+  String get tapToAddPhotos => '點擊 + 新增照片';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get passExpiredTitle => '通行證已過期';
+
+  @override
+  String get passExpiredMessage => '您的通行證已到期。立即續訂以繼續使用高級功能。';
+
+  @override
+  String get renew => '立即續訂';
+
+  @override
+  String get darkMode => '深色模式';
+
+  @override
+  String get clearHistory => '清除歷史紀錄';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get camera => '相機';
+
+  @override
+  String get gallery => '相簿 (多選)';
+
+  @override
+  String get addPhotos => '新增照片';
+
+  @override
+  String processingFailed(Object error) {
+    return '處理失敗: $error';
+  }
+
+  @override
+  String get dismiss => '關閉';
+
+  @override
+  String get analyzingMenu => '正在分析菜單...';
+
+  @override
+  String get analyzingDescription => 'AI 正在識別文字並翻譯成您所選的語言';
+
+  @override
+  String get orderingTitle => '點餐';
+
+  @override
+  String reviewOrder(Object count) {
+    return '查看訂單 ($count)';
+  }
+
+  @override
+  String get total => '總計';
+
+  @override
+  String get reviewTitle => '確認訂單';
+
+  @override
+  String get confirmShow => '確認並出示';
+
+  @override
+  String get waiterCount => '數量';
+
+  @override
+  String get waiterOriginal => '原文';
+
+  @override
+  String get waiterView => '服務員模式';
+
+  @override
+  String get showStaff => '請向服務員出示此畫面';
+
+  @override
+  String get doneClose => '完成 / 關閉';
+
+  @override
+  String get language => '語言';
+
+  @override
+  String get followSystem => '跟隨系統';
+
+  @override
+  String get targetCurrency => '將菜單貨幣轉換為';
+
+  @override
+  String get editItem => '編輯菜單';
+
+  @override
+  String get itemName => '品名 (翻譯)';
+
+  @override
+  String get originalName => '品名 (原文)';
+
+  @override
+  String get price => '價格';
+
+  @override
+  String get delete => '刪除';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get save => '儲存';
+
+  @override
+  String get lightMode => '淺色模式';
+
+  @override
+  String get orderDetails => '訂單詳情';
+
+  @override
+  String get backToHome => '返回首頁';
+
+  @override
+  String get errorComplexMenu => '菜單過於複雜，請嘗試分開拍攝。';
+
+  @override
+  String get paywallTitle => '旅遊通行證';
+
+  @override
+  String get paywallSubtitle => '無限 AI 掃描 & 進階功能';
+
+  @override
+  String get viewPrivileges => '查看會員權益';
+
+  @override
+  String get restorePurchases => '恢復購買';
+
+  @override
+  String get autoRenewable => '自動續訂，隨時取消';
+
+  @override
+  String get mostPopular => '最受歡迎';
+
+  @override
+  String get bestValue => '超值首選';
+
+  @override
+  String get boosterPack => '加速包';
+
+  @override
+  String extraScans(Object count) {
+    return '$count 次額外掃描';
+  }
+
+  @override
+  String get dailyScans => '每日掃描';
+
+  @override
+  String get unlimited => '無限';
+
+  @override
+  String get ads => '廣告';
+
+  @override
+  String get noAds => '無廣告';
+
+  @override
+  String get speed => '速度';
+
+  @override
+  String get standard => '標準';
+
+  @override
+  String get priority => '優先';
+
+  @override
+  String get features => '功能';
+
+  @override
+  String get basic => '基礎';
+
+  @override
+  String get allUnlocked => '全部解鎖';
+
+  @override
+  String get free => '免費';
+
+  @override
+  String get pass => '通行證';
+
+  @override
+  String get welcomePro => '歡迎使用旅遊通行證！✈️';
+
+  @override
+  String get restoreSent => '恢復請求已發送';
+
+  @override
+  String get pointsExhaustedTitle => '今日免費次數已用完';
+
+  @override
+  String get pointsExhaustedMessage => '您今天的免費掃描已用完。升級通行證即可無限暢用！';
+
+  @override
+  String get getImmediately => '立即升級';
+
+  @override
+  String get featureLocked => '功能已鎖定';
+
+  @override
+  String get unlockGlobalFeatures => '升級通行證解鎖語音與匯率功能！';
+
+  @override
+  String get unlock => '解鎖';
+
+  @override
+  String get whyUpgrade => '為什麼升級？';
+
+  @override
+  String get currencyConverter => '匯率換算';
+
+  @override
+  String get voicePronunciation => '語音朗讀';
+
+  @override
+  String get manageSubscription => '管理訂閱';
+
+  @override
+  String get signInGoogle => '使用 Google 登入';
+
+  @override
+  String get signInApple => '使用 Apple 登入';
+
+  @override
+  String get signOut => '登出';
+
+  @override
+  String get processingComplete => '處理完成';
+
+  @override
+  String get profile => '個人頁面';
+
+  @override
+  String get yourOrder => '您的點餐';
+
+  @override
+  String get undo => '復原';
+
+  @override
+  String get itemDeleted => '已刪除項目';
+
+  @override
+  String get deleteConfirm => '刪除此紀錄？';
+
+  @override
+  String get deleteIrreversible => '此動作無法復原。';
+
+  @override
+  String get deleteRecord => '刪除紀錄';
+
+  @override
+  String get scanLimitFree => '每日限 1 次';
+
+  @override
+  String get scanLimitPro => '無限次暢用';
+
+  @override
+  String get adSupported => '含廣告';
+
+  @override
+  String get noAdsDetailed => '完全無廣告';
+
+  @override
+  String get menuSaveFeature => '完整菜單保存';
+
+  @override
+  String get currencyFeature => '實時匯率換算';
+
+  @override
+  String get voiceFeature => 'AI 語音朗讀';
+
+  @override
+  String get lockedStatus => '未解鎖';
+
+  @override
+  String get unlockedStatus => '已解鎖';
+
+  @override
+  String get welcomeTitle => '歡迎使用 CamMenu';
+
+  @override
+  String get welcomeSlogan => '看不懂菜單？讓 AI 為你點餐。';
+
+  @override
+  String get termsDisclaimer => '登入即代表同意服務條款與隱私政策。';
+
+  @override
+  String get tutorialScanTitle => '隨拍即翻';
+
+  @override
+  String get tutorialScanDesc => '對準任何語言的菜單拍照，AI 瞬間識別。';
+
+  @override
+  String get tutorialTranslateTitle => '懂菜，更懂你';
+
+  @override
+  String get tutorialTranslateDesc => '不只是翻譯，還能告訴你食材與過敏原。';
+
+  @override
+  String get tutorialHistoryTitle => '智慧點餐紀錄';
+
+  @override
+  String get tutorialHistoryDesc => '自動計算總金額，並將你的美食足跡存入雲端。';
+
+  @override
+  String get paywallTitleOnboarding => '解鎖 CamMenu Pro';
+
+  @override
+  String get paywallSubtitleOnboarding => '開始您的 7 天免費試用';
+
+  @override
+  String get startFreeTrial => '開始免費試用';
+
+  @override
+  String get freeTrialBadge => '7 天免費試用';
+
+  @override
+  String cancelAnytime(Object price) {
+    return '之後每週 $price，隨時可取消。';
+  }
+
+  @override
+  String get skip => '跳過';
+
+  @override
+  String get getStarted => '開始使用';
+
+  @override
+  String get privacyPolicy => '隱私權政策';
+
+  @override
+  String get termsOfUse => '使用條款';
+
+  @override
+  String get deleteAccount => '刪除帳號';
+
+  @override
+  String get deleteAccountConfirm => '確定要刪除帳號嗎？此動作無法復原，所有資料將永久遺失。';
+
+  @override
+  String get deleteAccountSuccess => '帳號已成功刪除';
+
+  @override
+  String get signInPromptTitle => '登入以同步';
+
+  @override
+  String get signInPromptDesc => '保存您的掃描紀錄並隨時存取。';
+
+  @override
+  String get dailyPass => '一日通行證';
+
+  @override
+  String get weeklyPass => '週通行證';
+
+  @override
+  String get monthlyPass => '月通行證';
+
+  @override
+  String get dailyPassDesc => '24小時無限使用';
+
+  @override
+  String get weeklyPassDesc => '7天無限使用';
+
+  @override
+  String get monthlyPassDesc => '30天無限使用';
+
+  @override
+  String get monthlyPassProDesc => '30天專業版權限';
+
+  @override
+  String get saveBig => '超值';
+
+  @override
+  String get popular => '熱門';
+
+  @override
+  String get autoRenew => '自動續訂';
+
+  @override
+  String get guestModeLabel => '訪客模式 (僅本機資料)';
+
+  @override
+  String get guestNameDefault => '訪客';
+
+  @override
+  String get editGuestProfile => '編輯訪客資料';
+
+  @override
+  String get displayName => '顯示名稱';
+
+  @override
+  String get enterNameHint => '輸入您的名稱';
+
+  @override
+  String get avatarChangeTip => '點擊頭像以更換';
+
+  @override
+  String get exitGuestMode => '退出訪客模式';
+
+  @override
+  String get guestIdLabel => 'ID: 訪客裝置';
+
+  @override
+  String get confirmClearHistory => '確定要清除所有歷史紀錄嗎？';
+
+  @override
+  String get fullMenu => '完整掃描菜單';
+
+  @override
+  String get guestLoginLabel => 'Guest Login (Visitor)';
+
+  @override
+  String get visitorModeTitle => 'Visitor Mode Warning';
+
+  @override
+  String get visitorModeDesc =>
+      'Data will be stored locally on this device only.\n\n⚠️ Warning: If you delete the app, all data (favorites, history) will be lost and cannot be recovered.';
+
+  @override
+  String get continueAsGuest => 'Continue as Guest';
+}
+
+/// The translations for Chinese, using the Han script (`zh_Hans`).
+class AppLocalizationsZhHans extends AppLocalizationsZh {
+  AppLocalizationsZhHans() : super('zh_Hans');
+
+  @override
+  String get appTitle => '智能菜单翻译';
+
+  @override
+  String get myOrders => '我的订单';
+
+  @override
+  String get selectedPhotos => '已选照片';
+
+  @override
+  String get clearAll => '清除全部';
+
+  @override
+  String processPhotos(Object count) {
+    return '翻译 $count 张照片';
+  }
+
+  @override
+  String get newOrder => '新订单';
+
+  @override
+  String get noOrdersYet => '尚无订单';
+
+  @override
+  String get tapToAddPhotos => '点击 + 新增照片';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get passExpiredTitle => '通行证已过期';
+
+  @override
+  String get passExpiredMessage => '您的通行证已到期。立即续订以继续使用高级功能。';
+
+  @override
+  String get renew => '立即续订';
+
+  @override
+  String get darkMode => '深色模式';
+
+  @override
+  String get clearHistory => '清除历史记录';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get camera => '相机';
+
+  @override
+  String get gallery => '相册 (多选)';
+
+  @override
+  String get addPhotos => '新增照片';
+
+  @override
+  String processingFailed(Object error) {
+    return '处理失败: $error';
+  }
+
+  @override
+  String get dismiss => '关闭';
+
+  @override
+  String get analyzingMenu => '正在分析菜单...';
+
+  @override
+  String get analyzingDescription => 'AI 正在识别文字并翻译成您所选的语言';
+
+  @override
+  String get orderingTitle => '点餐';
+
+  @override
+  String reviewOrder(Object count) {
+    return '查看订单 ($count)';
+  }
+
+  @override
+  String get total => '总计';
+
+  @override
+  String get reviewTitle => '确认订单';
+
+  @override
+  String get confirmShow => '确认并出示';
+
+  @override
+  String get waiterCount => '数量';
+
+  @override
+  String get waiterOriginal => '原文';
+
+  @override
+  String get waiterView => '服务员模式';
+
+  @override
+  String get showStaff => '请向服务员出示此画面';
+
+  @override
+  String get doneClose => '完成 / 关闭';
+
+  @override
+  String get language => '语言';
+
+  @override
+  String get followSystem => '跟随系统';
+
+  @override
+  String get targetCurrency => '将菜单货币转换为';
+
+  @override
+  String get editItem => '编辑菜单';
+
+  @override
+  String get itemName => '品名 (翻译)';
+
+  @override
+  String get originalName => '品名 (原文)';
+
+  @override
+  String get price => '价格';
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get lightMode => '浅色模式';
+
+  @override
+  String get orderDetails => '订单详情';
+
+  @override
+  String get backToHome => '返回首页';
+
+  @override
+  String get errorComplexMenu => '菜单过于复杂，请尝试分开拍摄。';
+
+  @override
+  String get paywallTitle => '旅游通行证';
+
+  @override
+  String get paywallSubtitle => '无限 AI 扫描 & 进阶功能';
+
+  @override
+  String get viewPrivileges => '查看会员权益';
+
+  @override
+  String get restorePurchases => '恢复购买';
+
+  @override
+  String get autoRenewable => '自动续订，随时取消';
+
+  @override
+  String get mostPopular => '最受欢迎';
+
+  @override
+  String get bestValue => '超值首选';
+
+  @override
+  String get boosterPack => '加速包';
+
+  @override
+  String extraScans(Object count) {
+    return '$count 次额外扫描';
+  }
+
+  @override
+  String get dailyScans => '每日扫描';
+
+  @override
+  String get unlimited => '无限';
+
+  @override
+  String get ads => '广告';
+
+  @override
+  String get noAds => '无广告';
+
+  @override
+  String get speed => '速度';
+
+  @override
+  String get standard => '标准';
+
+  @override
+  String get priority => '优先';
+
+  @override
+  String get features => '功能';
+
+  @override
+  String get basic => '基础';
+
+  @override
+  String get allUnlocked => '全部解锁';
+
+  @override
+  String get free => '免费';
+
+  @override
+  String get pass => '通行证';
+
+  @override
+  String get welcomePro => '欢迎使用旅游通行证！✈️';
+
+  @override
+  String get restoreSent => '恢复请求已发送';
+
+  @override
+  String get pointsExhaustedTitle => '今日免费次数已用完';
+
+  @override
+  String get pointsExhaustedMessage => '您今天的免费扫描已用完。升级通行证即可无限畅用！';
+
+  @override
+  String get getImmediately => '立即升级';
+
+  @override
+  String get featureLocked => '功能已锁定';
+
+  @override
+  String get unlockGlobalFeatures => '升级通行证解锁语音与汇率功能！';
+
+  @override
+  String get unlock => '解锁';
+
+  @override
+  String get whyUpgrade => '为什么升级？';
+
+  @override
+  String get currencyConverter => '汇率换算';
+
+  @override
+  String get voicePronunciation => '语音朗读';
+
+  @override
+  String get manageSubscription => '管理订阅';
+
+  @override
+  String get signInGoogle => '使用 Google 登录';
+
+  @override
+  String get signInApple => '使用 Apple 登录';
+
+  @override
+  String get signOut => '登出';
+
+  @override
+  String get processingComplete => '处理完成';
+
+  @override
+  String get profile => '个人页面';
+
+  @override
+  String get yourOrder => '您的点餐';
+
+  @override
+  String get undo => '复原';
+
+  @override
+  String get itemDeleted => '已删除项目';
+
+  @override
+  String get deleteConfirm => '删除此纪录？';
+
+  @override
+  String get deleteIrreversible => '此动作无法复原。';
+
+  @override
+  String get deleteRecord => '删除纪录';
+
+  @override
+  String get scanLimitFree => '每日限 1 次';
+
+  @override
+  String get scanLimitPro => '无限次畅用';
+
+  @override
+  String get adSupported => '含广告';
+
+  @override
+  String get noAdsDetailed => '完全无广告';
+
+  @override
+  String get menuSaveFeature => '完整菜单保存';
+
+  @override
+  String get currencyFeature => '实时汇率换算';
+
+  @override
+  String get voiceFeature => 'AI 语音朗读';
+
+  @override
+  String get lockedStatus => '未解锁';
+
+  @override
+  String get unlockedStatus => '已解锁';
+
+  @override
+  String get welcomeTitle => '欢迎使用 CamMenu';
+
+  @override
+  String get welcomeSlogan => '看不懂菜单？让 AI 为你点餐。';
+
+  @override
+  String get termsDisclaimer => '登录即代表同意服务条款与隐私政策。';
+
+  @override
+  String get tutorialScanTitle => '随拍即翻';
+
+  @override
+  String get tutorialScanDesc => '对准任何语言的菜单拍照，AI 瞬间识别。';
+
+  @override
+  String get tutorialTranslateTitle => '懂菜，更懂你';
+
+  @override
+  String get tutorialTranslateDesc => '不只是翻译，还能告诉你食材与过敏原。';
+
+  @override
+  String get tutorialHistoryTitle => '智慧点餐纪录';
+
+  @override
+  String get tutorialHistoryDesc => '自动计算总金额，并将你的美食足迹存入云端。';
+
+  @override
+  String get paywallTitleOnboarding => '解锁 CamMenu Pro';
+
+  @override
+  String get paywallSubtitleOnboarding => '开始您的 7 天免费试用';
+
+  @override
+  String get startFreeTrial => '开始免费试用';
+
+  @override
+  String get freeTrialBadge => '7 天免费试用';
+
+  @override
+  String cancelAnytime(Object price) {
+    return '之后每周 $price，随时可取消。';
+  }
+
+  @override
+  String get skip => '跳过';
+
+  @override
+  String get getStarted => '开始使用';
+
+  @override
+  String get privacyPolicy => '隐私权政策';
+
+  @override
+  String get termsOfUse => '使用条款';
+
+  @override
+  String get deleteAccount => '删除账号';
+
+  @override
+  String get deleteAccountConfirm => '确定要删除账号吗？此动作无法复原，所有资料将永久遗失。';
+
+  @override
+  String get deleteAccountSuccess => '账号已成功删除';
+
+  @override
+  String get signInPromptTitle => '登录以同步';
+
+  @override
+  String get signInPromptDesc => '保存您的扫描纪录并随时存取。';
+
+  @override
+  String get dailyPass => '一日通行证';
+
+  @override
+  String get weeklyPass => '周通行证';
+
+  @override
+  String get monthlyPass => '月通行证';
+
+  @override
+  String get dailyPassDesc => '24小时无限使用';
+
+  @override
+  String get weeklyPassDesc => '7天无限使用';
+
+  @override
+  String get monthlyPassDesc => '30天无限使用';
+
+  @override
+  String get monthlyPassProDesc => '30天专业版权限';
+
+  @override
+  String get saveBig => '超值';
+
+  @override
+  String get popular => '热门';
+
+  @override
+  String get autoRenew => '自动续订';
+
+  @override
+  String get guestModeLabel => '访客模式 (仅本机资料)';
+
+  @override
+  String get guestNameDefault => '访客';
+
+  @override
+  String get editGuestProfile => '编辑访客资料';
+
+  @override
+  String get displayName => '显示名称';
+
+  @override
+  String get enterNameHint => '输入您的名称';
+
+  @override
+  String get avatarChangeTip => '点击头像以更换';
+
+  @override
+  String get exitGuestMode => '退出访客模式';
+
+  @override
+  String get guestIdLabel => 'ID: 访客设备';
+
+  @override
+  String get confirmClearHistory => '确定要清除所有历史紀录吗？';
+
+  @override
+  String get fullMenu => '完整菜单扫描';
+
+  @override
+  String get guestLoginLabel => '访客登录（访客模式）';
+
+  @override
+  String get visitorModeTitle => '访客模式警告';
+
+  @override
+  String get visitorModeDesc =>
+      '数据仅会存储在此设备上。\n\n⚠️ 注意：若您删除 App，所有数据（收藏、历史紀录）将永久丢失且无法恢復。';
+
+  @override
+  String get continueAsGuest => '以访客身份继续';
+}
+
+/// The translations for Chinese, using the Han script (`zh_Hant`).
+class AppLocalizationsZhHant extends AppLocalizationsZh {
+  AppLocalizationsZhHant() : super('zh_Hant');
+
+  @override
+  String get appTitle => '智能菜單翻譯';
+
+  @override
+  String get myOrders => '我的訂單';
+
+  @override
+  String get selectedPhotos => '已選照片';
+
+  @override
+  String get clearAll => '清除全部';
+
+  @override
+  String processPhotos(Object count) {
+    return '翻譯 $count 張照片';
+  }
+
+  @override
+  String get newOrder => '新訂單';
+
+  @override
+  String get noOrdersYet => '尚無訂單';
+
+  @override
+  String get tapToAddPhotos => '點擊 + 新增照片';
+
+  @override
+  String get settings => '設定';
+
+  @override
+  String get passExpiredTitle => '通行證已過期';
+
+  @override
+  String get passExpiredMessage => '您的通行證已到期。立即續訂以繼續使用高級功能。';
+
+  @override
+  String get renew => '立即續訂';
+
+  @override
+  String get darkMode => '深色模式';
+
+  @override
+  String get clearHistory => '清除歷史紀錄';
+
+  @override
+  String get clear => '清除';
+
+  @override
+  String get camera => '相機';
+
+  @override
+  String get gallery => '相簿 (多選)';
+
+  @override
+  String get addPhotos => '新增照片';
+
+  @override
+  String processingFailed(Object error) {
+    return '處理失敗: $error';
+  }
+
+  @override
+  String get dismiss => '關閉';
+
+  @override
+  String get analyzingMenu => '正在分析菜單...';
+
+  @override
+  String get analyzingDescription => 'AI 正在識別文字並翻譯成您所選的語言';
+
+  @override
+  String get orderingTitle => '點餐';
+
+  @override
+  String reviewOrder(Object count) {
+    return '查看訂單 ($count)';
+  }
+
+  @override
+  String get total => '總計';
+
+  @override
+  String get reviewTitle => '確認訂單';
+
+  @override
+  String get confirmShow => '確認並出示';
+
+  @override
+  String get waiterCount => '數量';
+
+  @override
+  String get waiterOriginal => '原文';
+
+  @override
+  String get waiterView => '服務員模式';
+
+  @override
+  String get showStaff => '請向服務員出示此畫面';
+
+  @override
+  String get doneClose => '完成 / 關閉';
+
+  @override
+  String get language => '語言';
+
+  @override
+  String get followSystem => '跟隨系統';
+
+  @override
+  String get targetCurrency => '將菜單貨幣轉換為';
+
+  @override
+  String get editItem => '編輯菜單';
+
+  @override
+  String get itemName => '品名 (翻譯)';
+
+  @override
+  String get originalName => '品名 (原文)';
+
+  @override
+  String get price => '價格';
+
+  @override
+  String get delete => '刪除';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get save => '儲存';
+
+  @override
+  String get lightMode => '淺色模式';
+
+  @override
+  String get orderDetails => '訂單詳情';
+
+  @override
+  String get backToHome => '返回首頁';
+
+  @override
+  String get errorComplexMenu => '菜單過於複雜，請嘗試分開拍攝。';
+
+  @override
+  String get paywallTitle => '旅遊通行證';
+
+  @override
+  String get paywallSubtitle => '無限 AI 掃描 & 進階功能';
+
+  @override
+  String get viewPrivileges => '查看會員權益';
+
+  @override
+  String get restorePurchases => '恢復購買';
+
+  @override
+  String get autoRenewable => '自動續訂，隨時取消';
+
+  @override
+  String get mostPopular => '最受歡迎';
+
+  @override
+  String get bestValue => '超值首選';
+
+  @override
+  String get boosterPack => '加速包';
+
+  @override
+  String extraScans(Object count) {
+    return '$count 次額外掃描';
+  }
+
+  @override
+  String get dailyScans => '每日掃描';
+
+  @override
+  String get unlimited => '無限';
+
+  @override
+  String get ads => '廣告';
+
+  @override
+  String get noAds => '無廣告';
+
+  @override
+  String get speed => '速度';
+
+  @override
+  String get standard => '標準';
+
+  @override
+  String get priority => '優先';
+
+  @override
+  String get features => '功能';
+
+  @override
+  String get basic => '基礎';
+
+  @override
+  String get allUnlocked => '全部解鎖';
+
+  @override
+  String get free => '免費';
+
+  @override
+  String get pass => '通行證';
+
+  @override
+  String get welcomePro => '歡迎使用旅遊通行證！✈️';
+
+  @override
+  String get restoreSent => '恢復請求已發送';
+
+  @override
+  String get pointsExhaustedTitle => '今日免費次數已用完';
+
+  @override
+  String get pointsExhaustedMessage => '您今天的免費掃描已用完。升級通行證即可無限暢用！';
+
+  @override
+  String get getImmediately => '立即升級';
+
+  @override
+  String get featureLocked => '功能已鎖定';
+
+  @override
+  String get unlockGlobalFeatures => '升級通行證解鎖語音與匯率功能！';
+
+  @override
+  String get unlock => '解鎖';
+
+  @override
+  String get whyUpgrade => '為什麼升級？';
+
+  @override
+  String get currencyConverter => '匯率換算';
+
+  @override
+  String get voicePronunciation => '語音朗讀';
+
+  @override
+  String get manageSubscription => '管理訂閱';
+
+  @override
+  String get signInGoogle => '使用 Google 登入';
+
+  @override
+  String get signInApple => '使用 Apple 登入';
+
+  @override
+  String get signOut => '登出';
+
+  @override
+  String get processingComplete => '處理完成';
+
+  @override
+  String get profile => '個人頁面';
+
+  @override
+  String get yourOrder => '您的點餐';
+
+  @override
+  String get undo => '復原';
+
+  @override
+  String get itemDeleted => '已刪除項目';
+
+  @override
+  String get deleteConfirm => '刪除此紀錄？';
+
+  @override
+  String get deleteIrreversible => '此動作無法復原。';
+
+  @override
+  String get deleteRecord => '刪除紀錄';
+
+  @override
+  String get scanLimitFree => '每日限 1 次';
+
+  @override
+  String get scanLimitPro => '無限次暢用';
+
+  @override
+  String get adSupported => '含廣告';
+
+  @override
+  String get noAdsDetailed => '完全無廣告';
+
+  @override
+  String get menuSaveFeature => '完整菜單保存';
+
+  @override
+  String get currencyFeature => '實時匯率換算';
+
+  @override
+  String get voiceFeature => 'AI 語音朗讀';
+
+  @override
+  String get lockedStatus => '未解鎖';
+
+  @override
+  String get unlockedStatus => '已解鎖';
+
+  @override
+  String get welcomeTitle => '歡迎使用 CamMenu';
+
+  @override
+  String get welcomeSlogan => '看不懂菜單？讓 AI 為你點餐。';
+
+  @override
+  String get termsDisclaimer => '登入即代表同意服務條款與隱私政策。';
+
+  @override
+  String get tutorialScanTitle => '隨拍即翻';
+
+  @override
+  String get tutorialScanDesc => '對準任何語言的菜單拍照，AI 瞬間識別。';
+
+  @override
+  String get tutorialTranslateTitle => '懂菜，更懂你';
+
+  @override
+  String get tutorialTranslateDesc => '不只是翻譯，還能告訴你食材與過敏原。';
+
+  @override
+  String get tutorialHistoryTitle => '智慧點餐紀錄';
+
+  @override
+  String get tutorialHistoryDesc => '自動計算總金額，並將你的美食足跡存入雲端。';
+
+  @override
+  String get paywallTitleOnboarding => '解鎖 CamMenu Pro';
+
+  @override
+  String get paywallSubtitleOnboarding => '開始您的 7 天免費試用';
+
+  @override
+  String get startFreeTrial => '開始免費試用';
+
+  @override
+  String get freeTrialBadge => '7 天免費試用';
+
+  @override
+  String cancelAnytime(Object price) {
+    return '之後每週 $price，隨時可取消。';
+  }
+
+  @override
+  String get skip => '跳過';
+
+  @override
+  String get getStarted => '開始使用';
+
+  @override
+  String get privacyPolicy => '隱私權政策';
+
+  @override
+  String get termsOfUse => '使用條款';
+
+  @override
+  String get deleteAccount => '刪除帳號';
+
+  @override
+  String get deleteAccountConfirm => '確定要刪除帳號嗎？此動作無法復原，所有資料將永久遺失。';
+
+  @override
+  String get deleteAccountSuccess => '帳號已成功刪除';
+
+  @override
+  String get signInPromptTitle => '登入以同步';
+
+  @override
+  String get signInPromptDesc => '保存您的掃描紀錄並隨時存取。';
+
+  @override
+  String get dailyPass => '一日通行證';
+
+  @override
+  String get weeklyPass => '週通行證';
+
+  @override
+  String get monthlyPass => '月通行證';
+
+  @override
+  String get dailyPassDesc => '24小時無限使用';
+
+  @override
+  String get weeklyPassDesc => '7天無限使用';
+
+  @override
+  String get monthlyPassDesc => '30天無限使用';
+
+  @override
+  String get monthlyPassProDesc => '30天專業版權限';
+
+  @override
+  String get saveBig => '超值';
+
+  @override
+  String get popular => '熱門';
+
+  @override
+  String get autoRenew => '自動續訂';
+
+  @override
+  String get guestModeLabel => '訪客模式 (僅本機資料)';
+
+  @override
+  String get guestNameDefault => '訪客';
+
+  @override
+  String get editGuestProfile => '編輯訪客資料';
+
+  @override
+  String get displayName => '顯示名稱';
+
+  @override
+  String get enterNameHint => '輸入您的名稱';
+
+  @override
+  String get avatarChangeTip => '點擊頭像以更換';
+
+  @override
+  String get exitGuestMode => '退出訪客模式';
+
+  @override
+  String get guestIdLabel => 'ID: 訪客裝置';
+
+  @override
+  String get confirmClearHistory => '確定要清除所有歷史紀錄嗎？';
+
+  @override
+  String get fullMenu => '完整菜單掃描';
+
+  @override
+  String get guestLoginLabel => '訪客登入（訪客模式）';
+
+  @override
+  String get visitorModeTitle => '訪客模式警告';
+
+  @override
+  String get visitorModeDesc =>
+      '資料僅會儲存在此裝置上。\n\n⚠️ 注意：若您刪除 App，所有資料（收藏、歷史紀錄）將永久遺失且無法恢復。';
+
+  @override
+  String get continueAsGuest => '以訪客身分繼續';
+}
