@@ -157,40 +157,11 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                             ),
                                           ],
                                         ),
-                                        // Converted Price Logic
-                                        if (converted != null)
-                                          GestureDetector(
-                                            onTap: () {
-                                               if (!provider.isPro) _showUpgradeDialog(context);
-                                            },
-                                            child: Container(
-                                              padding: provider.isPro ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                              decoration: provider.isPro ? null : BoxDecoration(
-                                                color: Colors.grey.withValues(alpha:0.1),
-                                                borderRadius: BorderRadius.circular(4),
-                                              ),
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  Text(
-                                                    provider.isPro 
-                                                      ? '(~${context.read<AppProvider>().targetCurrency} ${(converted * item.quantity).toStringAsFixed(0)})'
-                                                      : '(~${context.read<AppProvider>().targetCurrency} ???)',
-                                                    style: TextStyle(
-                                                      fontSize: 12, 
-                                                      color: Colors.grey, 
-                                                      fontWeight: FontWeight.bold,
-                                                      decoration: provider.isPro ? null : TextDecoration.none
-                                                    ),
-                                                  ),
-                                                  if (!provider.isPro) 
-                                                     Padding(
-                                                       padding: const EdgeInsets.only(left: 4.0),
-                                                       child: Icon(Icons.lock, size: 10, color: Colors.grey),
-                                                     )
-                                                ],
-                                              ),
-                                            ),
+                                        // Per-item converted price (Pro only, no lock UI for free users)
+                                        if (converted != null && provider.isPro)
+                                          Text(
+                                            '(~${context.read<AppProvider>().targetCurrency} ${(converted * item.quantity).toStringAsFixed(0)})',
+                                            style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.bold),
                                           )
                                       ],
                                     ),
