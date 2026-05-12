@@ -528,6 +528,45 @@ class _MenuItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Allergen warning banner (top of card)
+            if (item.tags.isNotEmpty) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3CD),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFFFB300).withValues(alpha: 0.6)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('⚠️ ', style: TextStyle(fontSize: 12)),
+                    const Text(
+                      '過敏原提示：',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF7A5500)),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 2,
+                        children: item.tags.map((tag) {
+                          final meta = tagMeta[tag];
+                          if (meta == null) return const SizedBox.shrink();
+                          return Text(
+                            '${meta.icon} ${meta.label}',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A5500)),
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+
             Row(
               children: [
                 Expanded(
@@ -569,29 +608,6 @@ class _MenuItemCard extends StatelessWidget {
               ],
             ),
 
-            // Allergen / dietary tags
-            if (item.tags.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 4,
-                children: item.tags.map((tag) {
-                  final meta = tagMeta[tag];
-                  if (meta == null) return const SizedBox.shrink();
-                  return Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '${meta.icon} ${meta.label}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
           ],
         ),
       ),
