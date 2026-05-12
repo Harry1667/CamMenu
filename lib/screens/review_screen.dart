@@ -17,6 +17,7 @@ class ReviewScreen extends StatefulWidget {
 
 class _ReviewScreenState extends State<ReviewScreen> {
   final GlobalKey _shareKey = GlobalKey();
+  int _tipPercent = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -290,14 +291,76 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                 }
                               ),
                             ],
-                          )
+                          ),
+
+                          // Tip calculator
+                          const SizedBox(height: 16),
+                          const Divider(),
+                          const SizedBox(height: 12),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Tip', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                              Row(
+                                children: [0, 10, 15, 20].map((pct) {
+                                  final isSelected = _tipPercent == pct;
+                                  return Padding(
+                                    padding: const EdgeInsets.only(left: 6),
+                                    child: GestureDetector(
+                                      onTap: () => setState(() => _tipPercent = pct),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(milliseconds: 150),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(
+                                          color: isSelected ? AppColors.citrus500 : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(20),
+                                          border: Border.all(
+                                            color: isSelected ? AppColors.citrus500 : Colors.grey.withValues(alpha: 0.3),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          pct == 0 ? 'None' : '$pct%',
+                                          style: TextStyle(
+                                            color: isSelected ? Colors.white : null,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ),
+                          if (_tipPercent > 0) ...[
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('Tip ($_tipPercent%)', style: TextStyle(fontSize: 13, color: Theme.of(context).disabledColor)),
+                                Text('+$currency${(total * _tipPercent / 100).toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Grand Total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                Text(
+                                  '$currency${(total * (1 + _tipPercent / 100)).toStringAsFixed(0)}',
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22, color: AppColors.citrus500),
+                                ),
+                              ],
+                            ),
+                          ],
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          
+
           // --- Full Menu Section (Inside ListView) ---
           if (provider.isViewingHistory && provider.currentMenuItems.isNotEmpty) ...[
              const Padding(

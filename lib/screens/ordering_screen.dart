@@ -7,6 +7,7 @@ import '../config/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:in_app_review/in_app_review.dart';
 import '../services/storage_service.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +24,7 @@ class _OrderingScreenState extends State<OrderingScreen> {
   final StorageService _storage = StorageService();
   final TextEditingController _restaurantCtrl = TextEditingController();
   final GlobalKey _shareKey = GlobalKey();
+  final Set<String> _activeTagFilters = {};
 
   @override
   void initState() {
@@ -31,8 +33,29 @@ class _OrderingScreenState extends State<OrderingScreen> {
     HapticFeedback.lightImpact();
     _checkReview();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final name = context.read<AppProvider>().restaurantName;
+      final provider = context.read<AppProvider>();
+      final name = provider.restaurantName;
       if (name != null) _restaurantCtrl.text = name;
+
+      // Feature 6: scan quality hint
+      final items = provider.currentMenuItems;
+      if (!provider.isViewingHistory && items.isNotEmpty && items.length < 3) {
+        Future.delayed(const Duration(milliseconds: 600), () {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              content: const Text('Only a few items detected — better lighting or a closer shot may help.'),
+              action: SnackBarAction(
+                label: 'Rescan',
+                onPressed: () => context.read<AppProvider>().resetToHome(),
+              ),
+              duration: const Duration(seconds: 6),
+            ),
+          );
+        });
+      }
     });
   }
 
@@ -159,8 +182,16 @@ class _OrderingScreenState extends State<OrderingScreen> {
     final budget = provider.budget;
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
+    // Feature 5: compute available tags + apply active filters
+    final Set<String> availableTags = {};
+    for (final item in menuItems) { availableTags.addAll(item.tags); }
+
+    final List<MenuItem> filteredItems = _activeTagFilters.isEmpty
+        ? menuItems
+        : menuItems.where((i) => i.tags.any((t) => _activeTagFilters.contains(t))).toList();
+
     final Map<String, List<MenuItem>> groupedItems = {};
-    for (var item in menuItems) {
+    for (var item in filteredItems) {
       final cat = item.category.isEmpty ? 'Main' : item.category;
       groupedItems.putIfAbsent(cat, () => []).add(item);
     }
@@ -202,6 +233,40 @@ class _OrderingScreenState extends State<OrderingScreen> {
               // Budget bar
               if (budget != null)
                 SliverToBoxAdapter(child: _BudgetBar(total: total, budget: budget)),
+
+              // Feature 5: allergen / dietary filter chips
+              if (availableTags.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 48,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      children: availableTags.map((tag) {
+                        final meta = _MenuItemCard.tagMeta[tag];
+                        if (meta == null) return const SizedBox.shrink();
+                        final isSelected = _activeTagFilters.contains(tag);
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: FilterChip(
+                            label: Text('${meta.icon} ${meta.label}', style: const TextStyle(fontSize: 12)),
+                            selected: isSelected,
+                            onSelected: (v) => setState(() {
+                              if (v) { _activeTagFilters.add(tag); }
+                              else { _activeTagFilters.remove(tag); }
+                            }),
+                            selectedColor: AppColors.citrus500.withValues(alpha: 0.15),
+                            checkmarkColor: AppColors.citrus500,
+                            side: BorderSide(
+                              color: isSelected ? AppColors.citrus500 : Theme.of(context).dividerColor,
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ),
 
               SliverPadding(
                 padding: EdgeInsets.only(bottom: bottomPad + 100),
@@ -426,7 +491,7 @@ class _MenuItemCard extends StatelessWidget {
   final MenuItem item;
   const _MenuItemCard({required this.item});
 
-  static const _tagMeta = {
+  static const tagMeta = {
     'vegetarian': (icon: '🥬', label: 'Veg'),
     'vegan':      (icon: '🌱', label: 'Vegan'),
     'seafood':    (icon: '🐟', label: 'Seafood'),
@@ -474,12 +539,23 @@ class _MenuItemCard extends StatelessWidget {
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
                       ),
                       const SizedBox(height: 2),
-                      Text(
-                        item.originalName,
-                        style: TextStyle(
-                          color: Theme.of(context).disabledColor,
-                          fontSize: 13,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.originalName,
+                              style: TextStyle(
+                                color: Theme.of(context).disabledColor,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          GestureDetector(
+                            onTap: () => _searchImage(item),
+                            child: Icon(Icons.image_search_rounded, size: 14, color: Theme.of(context).disabledColor.withValues(alpha: 0.6)),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -500,7 +576,7 @@ class _MenuItemCard extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 4,
                 children: item.tags.map((tag) {
-                  final meta = _tagMeta[tag];
+                  final meta = tagMeta[tag];
                   if (meta == null) return const SizedBox.shrink();
                   return Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -520,6 +596,15 @@ class _MenuItemCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static Future<void> _searchImage(MenuItem item) async {
+    final name = item.originalName.isNotEmpty ? item.originalName : item.translatedName;
+    final query = Uri.encodeQueryComponent('$name food');
+    final url = Uri.parse('https://www.google.com/search?q=$query&tbm=isch');
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    }
   }
 
   void _showEditDialog(BuildContext context) {
