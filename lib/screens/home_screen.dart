@@ -216,9 +216,9 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 300,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isDark 
-                    ? AppColors.brandPrimary.withOpacity(0.1) 
-                    : AppColors.brandAccent.withOpacity(0.4),
+                color: isDark
+                    ? AppColors.brandPrimary.withValues(alpha: 0.1)
+                    : AppColors.brandAccent.withValues(alpha: 0.4),
               ),
             ).animate(onPlay: (c) => c.repeat(reverse: true))
              .moveY(duration: 6.seconds, begin: 0, end: -20),
@@ -232,8 +232,8 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: isDark
-                    ? AppColors.brandSecondary.withOpacity(0.3) // Navy
-                    : AppColors.brandPrimary.withOpacity(0.2),
+                    ? AppColors.brandSecondary.withValues(alpha: 0.3)
+                    : AppColors.brandPrimary.withValues(alpha: 0.2),
               ),
             ).animate(onPlay: (c) => c.repeat(reverse: true))
              .moveY(duration: 7.seconds, begin: 0, end: 20, delay: 1.seconds),
@@ -424,23 +424,7 @@ class _HomeScreenState extends State<HomeScreen> {
                              
                              Widget _buildHistoryList(List<OrderRecord> records, List<DocumentSnapshot> cloudDocs) {
     if (records.isEmpty && cloudDocs.isEmpty) {
-       return Center(
-         child: Padding(
-           padding: const EdgeInsets.all(40),
-           child: Column(
-             mainAxisAlignment: MainAxisAlignment.center,
-             children: [
-               Icon(Icons.history, size: 60, color: Theme.of(context).disabledColor.withOpacity(0.3)),
-               const SizedBox(height: 16),
-               Text(
-                 "尚無歷史紀錄\nNo history yet", 
-                 style: TextStyle(color: Theme.of(context).disabledColor, fontSize: 16),
-                 textAlign: TextAlign.center,
-               ),
-             ],
-           ),
-         ),
-       );
+       return _buildEmptyState(context);
     }
 
     // Combine Local + Cloud (Basic merge, ideally de-dupe by ID if user saved locally then synced)
@@ -564,7 +548,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
           // FAB Area
           Positioned(
-            bottom: 40,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
             left: 20,
             right: 20,
             child: _selectedImages.isNotEmpty 
@@ -578,7 +562,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     colors: [AppColors.brandPrimary, AppColors.brandAccent],
                   ),
                   boxShadow: [
-                    BoxShadow(color: AppColors.brandPrimary.withOpacity(0.4), blurRadius: 20, offset: const Offset(0, 10))
+                    BoxShadow(color: AppColors.brandPrimary.withValues(alpha:0.4), blurRadius: 20, offset: const Offset(0, 10))
                   ],
                 ),
                 child: ElevatedButton(
@@ -621,7 +605,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.brandPrimary.withOpacity(0.4),
+                      color: AppColors.brandPrimary.withValues(alpha:0.4),
                       blurRadius: 20,
                       offset: const Offset(0, 10),
                     )
@@ -656,26 +640,61 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildEmptyState(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.history, size: 60, color: Theme.of(context).disabledColor),
-          const SizedBox(height: 16),
-          Text(
-            AppLocalizations.of(context)!.noOrdersYet,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Theme.of(context).disabledColor,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: isDark
+                      ? [AppColors.brandPrimary.withValues(alpha: 0.15), AppColors.brandAccent.withValues(alpha: 0.08)]
+                      : [AppColors.brandAccent.withValues(alpha: 0.3), AppColors.brandPrimary.withValues(alpha: 0.1)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            AppLocalizations.of(context)!.tapToAddPhotos,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(context).disabledColor.withOpacity(0.6),
-                ),
-          ),
-        ],
+              ),
+              child: Icon(
+                Icons.camera_alt_rounded,
+                size: 52,
+                color: isDark ? AppColors.brandPrimary.withValues(alpha: 0.7) : AppColors.brandPrimary,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              AppLocalizations.of(context)!.noOrdersYet,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              AppLocalizations.of(context)!.tapToAddPhotos,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).disabledColor,
+                    height: 1.5,
+                  ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 32),
+            FilledButton.icon(
+              onPressed: () => _showAddDialog(context),
+              icon: const Icon(Icons.add_a_photo_rounded, size: 20),
+              label: Text(AppLocalizations.of(context)!.newOrder),
+              style: FilledButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+              ),
+            ),
+          ],
+        ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1, end: 0),
       ),
     );
   }
@@ -693,7 +712,7 @@ class _HomeScreenState extends State<HomeScreen> {
         boxShadow: [
           if (!isDark)
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 20,
               offset: const Offset(0, 8),
             ),
@@ -729,8 +748,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ? null 
                         : LinearGradient(
                             colors: isDark 
-                              ? [AppColors.brandSecondary.withOpacity(0.8), AppColors.darkSurface]
-                              : [AppColors.brandAccent.withOpacity(0.3), AppColors.lightSurface],
+                              ? [AppColors.brandSecondary.withValues(alpha:0.8), AppColors.darkSurface]
+                              : [AppColors.brandAccent.withValues(alpha:0.3), AppColors.lightSurface],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -739,20 +758,21 @@ class _HomeScreenState extends State<HomeScreen> {
                              image: MemoryImage(base64Decode(record.imageBase64!)),
                              fit: BoxFit.cover,
                           )
-                        : (record.imageUrl != null 
+                        : (record.imageUrl != null
                              ? DecorationImage(
                                   image: NetworkImage(record.imageUrl!),
                                   fit: BoxFit.cover,
                                )
-                             : (record.imagePaths.isNotEmpty
+                             : (record.imagePaths.isNotEmpty && File(record.imagePaths.first).existsSync()
                                 ? DecorationImage(
                                     image: FileImage(File(record.imagePaths.first)),
                                     fit: BoxFit.cover,
                                   )
                                 : null)),
                   ),
-                  child: (record.imagePaths.isNotEmpty || record.imageBase64 != null)
-                      ? null // If image exists, don't show big number in center
+                  child: (record.imageBase64 != null || record.imageUrl != null ||
+                          (record.imagePaths.isNotEmpty && File(record.imagePaths.first).existsSync()))
+                      ? null // image shown as background
                       : Center(
                           child: Text(
                             '${record.items.length}',
@@ -771,19 +791,29 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        DateFormat('MMM d').format(date),
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+                      if (record.restaurantName != null && record.restaurantName!.isNotEmpty)
+                        Text(
+                          record.restaurantName!,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
                       Text(
-                        DateFormat('h:mm a').format(date),
+                        DateFormat('MMM d · h:mm a').format(date),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                            color: Theme.of(context).disabledColor,
-                           fontWeight: FontWeight.bold,
+                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                      if (record.items.isNotEmpty)
+                        Text(
+                          '${record.items.length} items',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).disabledColor,
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -959,7 +989,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isDark ? AppColors.sun900.withOpacity(0.3) : AppColors.sun100,
+                color: isDark ? AppColors.sun900.withValues(alpha:0.3) : AppColors.sun100,
               ),
               child: Icon(icon, color: isDark ? AppColors.citrus400 : AppColors.citrus600, size: 28),
             ),
@@ -973,18 +1003,19 @@ class _HomeScreenState extends State<HomeScreen> {
   
   Widget _buildHeaderButton(BuildContext context, {IconData? icon, Widget? customIcon, required String label, required VoidCallback onTap}) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final iconOnly = screenWidth < 360;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(20),
       child: Container(
-        // padding 縮小，避免小螢幕溢出
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: EdgeInsets.symmetric(horizontal: iconOnly ? 10 : 12, vertical: 10),
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1E1E) : Colors.white.withOpacity(0.8),
+          color: isDark ? const Color(0xFF1E1E1E) : Colors.white.withValues(alpha: 0.8),
           borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, 2),
             )
@@ -994,15 +1025,17 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             customIcon ?? Icon(icon!, size: 20, color: isDark ? Colors.white : Colors.black87),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 14, // 16 → 14，小螢幕不溢出
-                color: isDark ? Colors.white : Colors.black87,
+            if (!iconOnly) ...[
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
+                  color: isDark ? Colors.white : Colors.black87,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -1196,7 +1229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                              ),
                               ActionChip(
                                label: const Text("Reset to Free"),
-                               backgroundColor: Colors.red.withOpacity(0.1),
+                               backgroundColor: Colors.red.withValues(alpha:0.1),
                                onPressed: () {
                                  provider.debugResetMonetization();
                                  Navigator.pop(context);
@@ -1205,7 +1238,7 @@ class _HomeScreenState extends State<HomeScreen> {
                              ),
                              ActionChip(
                                label: const Text("Inc Daily Usage"),
-                               backgroundColor: Colors.orange.withOpacity(0.1),
+                               backgroundColor: Colors.orange.withValues(alpha:0.1),
                                onPressed: () {
                                  provider.debugIncrementStats();
                                  Navigator.pop(context);
@@ -1234,7 +1267,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            color: Theme.of(context).primaryColor.withValues(alpha:0.1),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Icon(icon, color: Theme.of(context).primaryColor, size: 20),
@@ -1362,9 +1395,9 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
-          color: badgeColor.withOpacity(0.1),
+          color: badgeColor.withValues(alpha:0.1),
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: badgeColor.withOpacity(0.5)),
+          border: Border.all(color: badgeColor.withValues(alpha:0.5)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -1427,14 +1460,14 @@ class _HomeScreenState extends State<HomeScreen> {
         // 橙色系漸層，顯眼但不過分
         gradient: LinearGradient(
           colors: [
-            AppColors.brandPrimary.withOpacity(0.85),
-            AppColors.brandAccent.withOpacity(0.85),
+            AppColors.brandPrimary.withValues(alpha:0.85),
+            AppColors.brandAccent.withValues(alpha:0.85),
           ],
         ),
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: AppColors.brandPrimary.withOpacity(0.3),
+            color: AppColors.brandPrimary.withValues(alpha:0.3),
             blurRadius: 8,
             offset: const Offset(0, 4),
           ),

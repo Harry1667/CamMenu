@@ -8,6 +8,7 @@ class MenuItem {
   final double price;
   final String currency;
   int quantity;
+  final List<String> tags; // e.g. ['vegetarian', 'spicy', 'seafood']
 
   MenuItem({
     required this.id,
@@ -18,6 +19,7 @@ class MenuItem {
     required this.price,
     required this.currency,
     this.quantity = 0,
+    this.tags = const [],
   });
 
   MenuItem copyWith({
@@ -29,6 +31,7 @@ class MenuItem {
     double? price,
     String? currency,
     int? quantity,
+    List<String>? tags,
   }) {
     return MenuItem(
       id: id ?? this.id,
@@ -39,6 +42,7 @@ class MenuItem {
       price: price ?? this.price,
       currency: currency ?? this.currency,
       quantity: quantity ?? this.quantity,
+      tags: tags ?? this.tags,
     );
   }
 
@@ -52,6 +56,7 @@ class MenuItem {
       'price': price,
       'currency': currency,
       'quantity': quantity,
+      'tags': tags,
     };
   }
 
@@ -65,6 +70,7 @@ class MenuItem {
       price: (json['price'] as num).toDouble(),
       currency: json['currency'],
       quantity: json['quantity'] ?? 0,
+      tags: (json['tags'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
     );
   }
 }

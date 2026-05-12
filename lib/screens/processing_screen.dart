@@ -1,4 +1,5 @@
 
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
@@ -17,91 +18,227 @@ class ProcessingScreen extends StatefulWidget {
   State<ProcessingScreen> createState() => _ProcessingScreenState();
 }
 
-class _ProcessingScreenState extends State<ProcessingScreen> {
+class _ProcessingScreenState extends State<ProcessingScreen>
+    with TickerProviderStateMixin {
+  late final AnimationController _scanController;
+  late final AnimationController _rotateController;
+  int _messageIndex = 0;
+
+  static const _messages = [
+    '🔍  Scanning menu...',
+    '🧠  Recognizing items...',
+    '🌐  Translating...',
+    '✨  Almost done!',
+  ];
+
   @override
   void initState() {
     super.initState();
     HapticFeedback.mediumImpact();
-    // 🎯 廣告在進入 Processing 頁面時觸發，與 AI 分析同步並行
-    // 用戶感受是「等 AI 分析」，廣告自然地填補等待空白時間
+
+    _scanController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    )..repeat();
+
+    _rotateController = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 6),
+    )..repeat();
+
+    // Cycle through status messages every 2s
+    Future.doWhile(() async {
+      await Future.delayed(const Duration(seconds: 2));
+      if (!mounted) return false;
+      setState(() => _messageIndex = (_messageIndex + 1) % _messages.length);
+      return true;
+    });
+
     _triggerAdIfNeeded();
   }
 
-  /// 若為免費用戶，在 AI 分析等待期間觸發廣告
-  /// 使用 addPostFrameCallback 確保頁面渲染完成後再觸發
+  @override
+  void dispose() {
+    _scanController.dispose();
+    _rotateController.dispose();
+    super.dispose();
+  }
+
   Future<void> _triggerAdIfNeeded() async {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
-      
-      // 1. 先確認後台的廣告總開關 (ads_enabled) 是否為 true
       final adsEnabled = ConfigService().adsEnabled;
-      if (!adsEnabled) {
-        print('🚫 [Ad] 後台廣告總開關已關閉 (ads_enabled: false) → 不觸發廣告');
-        return;
-      }
-
-      // 2. 如果總開關有開，再判斷是不是免費用戶
+      if (!adsEnabled) return;
       final isPro = context.read<AppProvider>().isPro;
-      if (!isPro) {
-        print('📺 [Ad] 免費用戶 Processing 頁面 → 觸發廣告（與 AI 並行）');
-        // fire-and-forget：不 await，讓廣告與 AI 分析同步進行
-        AdService().showInterstitial();
-      } else {
-        print('✅ [Ad] Pro 用戶 → 跳過廣告');
-      }
+      if (!isPro) AdService().showInterstitial();
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    
+    final size = MediaQuery.of(context).size;
+    final ringSize = math.min(size.width * 0.55, 240.0);
+
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Background Pulse
+          // Soft radial background glow
           Center(
             child: Container(
-              width: 300,
-              height: 300,
+              width: ringSize * 1.8,
+              height: ringSize * 1.8,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: isDark 
-                  ? AppColors.sun900.withValues(alpha: 0.2)
-                  : AppColors.sun50.withValues(alpha: 0.8),
+                gradient: RadialGradient(
+                  colors: isDark
+                      ? [AppColors.brandPrimary.withValues(alpha: 0.18), Colors.transparent]
+                      : [AppColors.brandAccent.withValues(alpha: 0.35), Colors.transparent],
+                ),
               ),
             ).animate(onPlay: (c) => c.repeat(reverse: true))
-             .scale(duration: 4.seconds, begin: const Offset(0.8, 0.8), end: const Offset(1.2, 1.2))
-             .fadeIn(),
+             .scale(duration: 3.seconds, begin: const Offset(0.85, 0.85), end: const Offset(1.15, 1.15)),
           ),
-          
+
+          // Main content
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // Scanning ring + icon
               SizedBox(
-                width: 100,
-                height: 100,
-                child: CircularProgressIndicator(
-                  strokeWidth: 8,
-                  backgroundColor: isDark ? AppColors.sun900.withValues(alpha: 0.2) : AppColors.sun100,
-                  color: AppColors.citrus500,
+                width: ringSize,
+                height: ringSize,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    // Rotating dashed ring
+                    AnimatedBuilder(
+                      animation: _rotateController,
+                      builder: (_, __) => Transform.rotate(
+                        angle: _rotateController.value * 2 * math.pi,
+                        child: CustomPaint(
+                          size: Size(ringSize, ringSize),
+                          painter: _DashedRingPainter(
+                            color: AppColors.brandPrimary.withValues(alpha: 0.35),
+                            strokeWidth: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Counter-rotating inner ring
+                    AnimatedBuilder(
+                      animation: _rotateController,
+                      builder: (_, __) => Transform.rotate(
+                        angle: -_rotateController.value * 2 * math.pi * 0.6,
+                        child: CustomPaint(
+                          size: Size(ringSize * 0.75, ringSize * 0.75),
+                          painter: _DashedRingPainter(
+                            color: AppColors.brandAccent.withValues(alpha: 0.5),
+                            strokeWidth: 1.5,
+                            dashCount: 8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    // Scanning beam
+                    AnimatedBuilder(
+                      animation: _scanController,
+                      builder: (_, __) {
+                        final progress = _scanController.value;
+                        final y = (progress * ringSize) - ringSize / 2;
+                        return ClipOval(
+                          child: SizedBox(
+                            width: ringSize,
+                            height: ringSize,
+                            child: CustomPaint(
+                              painter: _ScanLinePainter(
+                                y: y + ringSize / 2,
+                                height: ringSize,
+                                color: AppColors.brandPrimary,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    // Center icon
+                    Container(
+                      width: ringSize * 0.4,
+                      height: ringSize * 0.4,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isDark ? AppColors.darkSurface : Colors.white,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.brandPrimary.withValues(alpha: 0.2),
+                            blurRadius: 20,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.restaurant_menu_rounded,
+                        size: ringSize * 0.2,
+                        color: AppColors.brandPrimary,
+                      ),
+                    ).animate(onPlay: (c) => c.repeat(reverse: true))
+                     .scale(duration: 2.seconds, begin: const Offset(0.9, 0.9), end: const Offset(1.05, 1.05)),
+                  ],
                 ),
               ),
-              const SizedBox(height: 32),
+
+              SizedBox(height: ringSize * 0.2),
+
+              // Title
               Text(
                 AppLocalizations.of(context)!.analyzingMenu,
-                style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                   fontWeight: FontWeight.bold,
-                  letterSpacing: -1,
+                  letterSpacing: -0.5,
                 ),
-              ).animate(onPlay: (c) => c.repeat(reverse: true)).fadeIn(duration: 1.seconds).moveY(begin: 5, end: 0),
+              ),
+
               const SizedBox(height: 16),
-              Text(
-                AppLocalizations.of(context)!.analyzingDescription,
-                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).disabledColor,
-                  fontWeight: FontWeight.w500,
+
+              // Cycling status message
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 400),
+                transitionBuilder: (child, anim) => FadeTransition(
+                  opacity: anim,
+                  child: SlideTransition(
+                    position: Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero).animate(anim),
+                    child: child,
+                  ),
+                ),
+                child: Text(
+                  _messages[_messageIndex],
+                  key: ValueKey(_messageIndex),
+                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                    color: Theme.of(context).disabledColor,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 32),
+
+              // Progress dots
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(
+                  _messages.length,
+                  (i) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: i == _messageIndex ? 20 : 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(3),
+                      color: i == _messageIndex
+                          ? AppColors.brandPrimary
+                          : AppColors.brandPrimary.withValues(alpha: 0.25),
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -110,4 +247,88 @@ class _ProcessingScreenState extends State<ProcessingScreen> {
       ),
     );
   }
+}
+
+class _DashedRingPainter extends CustomPainter {
+  final Color color;
+  final double strokeWidth;
+  final int dashCount;
+
+  const _DashedRingPainter({
+    required this.color,
+    required this.strokeWidth,
+    this.dashCount = 12,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - strokeWidth;
+    final dashAngle = math.pi / dashCount;
+
+    for (int i = 0; i < dashCount * 2; i += 2) {
+      final start = i * dashAngle;
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        start,
+        dashAngle * 0.6,
+        false,
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRingPainter old) =>
+      old.color != color || old.strokeWidth != strokeWidth;
+}
+
+class _ScanLinePainter extends CustomPainter {
+  final double y;
+  final double height;
+  final Color color;
+
+  const _ScanLinePainter({
+    required this.y,
+    required this.height,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Colors.transparent,
+        color.withValues(alpha: 0.15),
+        color.withValues(alpha: 0.4),
+        color.withValues(alpha: 0.15),
+        Colors.transparent,
+      ],
+      stops: const [0, 0.3, 0.5, 0.7, 1],
+    );
+
+    final rect = Rect.fromLTWH(0, y - 30, size.width, 60);
+    final paint = Paint()..shader = gradient.createShader(rect);
+    canvas.drawRect(rect, paint);
+
+    // Bright line
+    canvas.drawLine(
+      Offset(0, y),
+      Offset(size.width, y),
+      Paint()
+        ..color = color.withValues(alpha: 0.8)
+        ..strokeWidth = 1.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ScanLinePainter old) => old.y != y;
 }

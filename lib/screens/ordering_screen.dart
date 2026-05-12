@@ -6,12 +6,11 @@ import '../models/menu_item.dart';
 import '../config/app_theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
-
+import 'package:share_plus/share_plus.dart';
 import 'package:in_app_review/in_app_review.dart';
 import '../services/storage_service.dart';
-
 import 'package:flutter/services.dart';
-import '../services/analytics_service.dart'; // 📊 Analytics
+import '../services/analytics_service.dart';
 
 class OrderingScreen extends StatefulWidget {
   const OrderingScreen({super.key});
@@ -22,28 +21,132 @@ class OrderingScreen extends StatefulWidget {
 
 class _OrderingScreenState extends State<OrderingScreen> {
   final StorageService _storage = StorageService();
+  final TextEditingController _restaurantCtrl = TextEditingController();
+  final GlobalKey _shareKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    AnalyticsService().logScreen('OrderingScreen'); // 📊 頁面追蹤
+    AnalyticsService().logScreen('OrderingScreen');
     HapticFeedback.lightImpact();
     _checkReview();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final name = context.read<AppProvider>().restaurantName;
+      if (name != null) _restaurantCtrl.text = name;
+    });
+  }
+
+  @override
+  void dispose() {
+    _restaurantCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _checkReview() async {
-    // Wait a bit so the user sees the menu first (UX)
     await Future.delayed(const Duration(seconds: 2));
-    
     final count = await _storage.incrementSuccessCount();
-    print("Success Count: $count"); // Debug
-
     if (count == 3 || count == 10) {
       final InAppReview inAppReview = InAppReview.instance;
-      if (await inAppReview.isAvailable()) {
-        inAppReview.requestReview();
+      if (await inAppReview.isAvailable()) inAppReview.requestReview();
+    }
+  }
+
+  void _shareMenu(BuildContext context) {
+    final provider = context.read<AppProvider>();
+    final items = provider.currentMenuItems;
+    final cart = provider.cart;
+    final currency = provider.currency;
+    final restaurantName = provider.restaurantName;
+
+    final buf = StringBuffer();
+    if (restaurantName != null) buf.writeln('🍽️ $restaurantName\n');
+
+    if (cart.isNotEmpty) {
+      buf.writeln('✅ Selected Items:');
+      for (final item in cart) {
+        buf.writeln('• ${item.translatedName} ×${item.quantity}  $currency${(item.price * item.quantity).toStringAsFixed(0)}');
+      }
+      buf.writeln('\nTotal: $currency${provider.totalAmount.toStringAsFixed(0)}');
+    } else {
+      buf.writeln('📋 Full Menu (${items.length} items):');
+      for (final item in items) {
+        buf.writeln('• ${item.translatedName}  $currency${item.price.toStringAsFixed(0)}');
       }
     }
+
+    buf.writeln('\n📱 Shared via CamMenu');
+    final RenderBox? box = _shareKey.currentContext?.findRenderObject() as RenderBox?;
+    final Rect origin = box != null
+        ? box.localToGlobal(Offset.zero) & box.size
+        : Rect.fromLTWH(0, 0, 100, 50);
+    Share.share(buf.toString(), sharePositionOrigin: origin);
+  }
+
+  void _showBudgetDialog(BuildContext context) {
+    final provider = context.read<AppProvider>();
+    final ctrl = TextEditingController(
+      text: provider.budget != null ? provider.budget!.toStringAsFixed(0) : '',
+    );
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Set Budget', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  prefixText: '${provider.currency} ',
+                  hintText: '0',
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        provider.setBudget(null);
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Clear'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: AppColors.brandPrimary),
+                      onPressed: () {
+                        final val = double.tryParse(ctrl.text);
+                        provider.setBudget(val);
+                        Navigator.pop(context);
+                      },
+                      child: const Text('Set', style: TextStyle(color: Colors.white)),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -53,8 +156,9 @@ class _OrderingScreenState extends State<OrderingScreen> {
     final cart = provider.cart;
     final total = provider.totalAmount;
     final currency = provider.currency;
+    final budget = provider.budget;
+    final bottomPad = MediaQuery.of(context).padding.bottom;
 
-    // Grouping
     final Map<String, List<MenuItem>> groupedItems = {};
     for (var item in menuItems) {
       final cat = item.category.isEmpty ? 'Main' : item.category;
@@ -67,40 +171,52 @@ class _OrderingScreenState extends State<OrderingScreen> {
         children: [
           CustomScrollView(
             slivers: [
-              // Header
               SliverAppBar(
                 floating: true,
                 pinned: true,
                 elevation: 0,
-                backgroundColor: Theme.of(context).scaffoldBackgroundColor.withOpacity(0.9),
+                backgroundColor: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.95),
                 leading: IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new_rounded),
                   onPressed: () => provider.resetToHome(),
                 ),
-                title: Text(
-                  AppLocalizations.of(context)!.orderingTitle,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                centerTitle: true,
+                title: _RestaurantNameField(controller: _restaurantCtrl, provider: provider),
+                actions: [
+                  IconButton(
+                    key: _shareKey,
+                    icon: const Icon(Icons.ios_share_rounded),
+                    tooltip: 'Share Menu',
+                    onPressed: () => _shareMenu(context),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      budget != null ? Icons.wallet : Icons.wallet_outlined,
+                      color: budget != null ? AppColors.brandPrimary : null,
+                    ),
+                    tooltip: 'Budget',
+                    onPressed: () => _showBudgetDialog(context),
+                  ),
+                ],
               ),
 
-              // Grouped List
+              // Budget bar
+              if (budget != null)
+                SliverToBoxAdapter(child: _BudgetBar(total: total, budget: budget)),
+
               SliverPadding(
-                padding: const EdgeInsets.only(bottom: 120),
+                padding: EdgeInsets.only(bottom: bottomPad + 100),
                 sliver: SliverList(
                   delegate: SliverChildBuilderDelegate(
                     (context, index) {
                       final category = categories[index];
                       final items = groupedItems[category]!;
-                      
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Category Header
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                            padding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [AppColors.citrus500, AppColors.sun500],
@@ -108,7 +224,7 @@ class _OrderingScreenState extends State<OrderingScreen> {
                                 borderRadius: BorderRadius.circular(20),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.citrus500.withOpacity(0.3),
+                                    color: AppColors.citrus500.withValues(alpha: 0.25),
                                     blurRadius: 8,
                                     offset: const Offset(0, 4),
                                   ),
@@ -116,16 +232,10 @@ class _OrderingScreenState extends State<OrderingScreen> {
                               ),
                               child: Text(
                                 category,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 14,
-                                ),
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                               ),
                             ),
                           ),
-                          
-                          // Items
                           ...items.map((item) => _MenuItemCard(item: item)),
                         ],
                       );
@@ -137,83 +247,86 @@ class _OrderingScreenState extends State<OrderingScreen> {
             ],
           ),
 
-          // Checkout Bar
+          // Checkout bar
           if (cart.isNotEmpty)
             Positioned(
-              bottom: 30,
+              bottom: bottomPad + 16,
               left: 20,
               right: 20,
               child: GestureDetector(
                 onTap: () => provider.navigateTo(AppState.review),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).textTheme.displayLarge!.color, // Inverse
+                    color: Theme.of(context).textTheme.displayLarge!.color,
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
-                       BoxShadow(
-                         color: Colors.black.withOpacity(0.2),
-                         blurRadius: 20,
-                         offset: const Offset(0, 10),
-                       )
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.18),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      )
                     ],
                   ),
                   child: Row(
                     children: [
                       Container(
-                        width: 40,
-                        height: 40,
-                        decoration: const BoxDecoration(
-                          color: AppColors.citrus500,
-                          shape: BoxShape.circle,
-                        ),
+                        width: 38,
+                        height: 38,
+                        decoration: const BoxDecoration(color: AppColors.citrus500, shape: BoxShape.circle),
                         child: Center(
                           child: Text(
                             '${cart.fold(0, (sum, i) => sum + i.quantity)}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            AppLocalizations.of(context)!.total.toUpperCase(),
-                            style: TextStyle(
-                              color: Theme.of(context).scaffoldBackgroundColor.withOpacity(0.6),
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
+                      const SizedBox(width: 14),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              AppLocalizations.of(context)!.total.toUpperCase(),
+                              style: TextStyle(
+                                color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.6),
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.2,
+                              ),
                             ),
-                          ),
-                          Text(
-                            '$currency${total.toStringAsFixed(0)}',
-                            style: TextStyle(
-                              color: Theme.of(context).scaffoldBackgroundColor,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
+                            Text(
+                              '$currency${total.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                color: Theme.of(context).scaffoldBackgroundColor,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        constraints: const BoxConstraints(maxWidth: 140),
                         decoration: BoxDecoration(
                           color: Theme.of(context).scaffoldBackgroundColor,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
                           AppLocalizations.of(context)!.reviewOrder(cart.fold<int>(0, (sum, i) => sum + i.quantity)),
                           style: TextStyle(
                             color: Theme.of(context).textTheme.displayLarge!.color,
                             fontWeight: FontWeight.bold,
+                            fontSize: 13,
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
                         ),
                       ),
                     ],
@@ -227,103 +340,182 @@ class _OrderingScreenState extends State<OrderingScreen> {
   }
 }
 
+// ── Restaurant name field in AppBar ───────────────────────────────────────────
+
+class _RestaurantNameField extends StatelessWidget {
+  final TextEditingController controller;
+  final AppProvider provider;
+
+  const _RestaurantNameField({required this.controller, required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      onChanged: (v) => provider.setRestaurantName(v),
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      decoration: InputDecoration(
+        hintText: AppLocalizations.of(context)!.orderingTitle,
+        hintStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: Theme.of(context).disabledColor,
+            ),
+        border: InputBorder.none,
+        isDense: true,
+        contentPadding: EdgeInsets.zero,
+      ),
+    );
+  }
+}
+
+// ── Budget progress bar ───────────────────────────────────────────────────────
+
+class _BudgetBar extends StatelessWidget {
+  final double total;
+  final double budget;
+
+  const _BudgetBar({required this.total, required this.budget});
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = (total / budget).clamp(0.0, 1.0);
+    final over = total > budget;
+    final barColor = over ? AppColors.error : (ratio > 0.8 ? AppColors.warning : AppColors.success);
+    final remaining = budget - total;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                over ? 'Over budget!' : 'Budget remaining',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: barColor),
+              ),
+              Text(
+                over
+                    ? '-${context.watch<AppProvider>().currency}${(-remaining).toStringAsFixed(0)}'
+                    : '${context.watch<AppProvider>().currency}${remaining.toStringAsFixed(0)}',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: barColor),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: ratio,
+              backgroundColor: Theme.of(context).dividerColor,
+              color: barColor,
+              minHeight: 6,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Menu item card ────────────────────────────────────────────────────────────
+
 class _MenuItemCard extends StatelessWidget {
   final MenuItem item;
   const _MenuItemCard({required this.item});
 
+  static const _tagMeta = {
+    'vegetarian': (icon: '🥬', label: 'Veg'),
+    'vegan':      (icon: '🌱', label: 'Vegan'),
+    'seafood':    (icon: '🐟', label: 'Seafood'),
+    'meat':       (icon: '🥩', label: 'Meat'),
+    'spicy':      (icon: '🌶️', label: 'Spicy'),
+    'dairy':      (icon: '🥛', label: 'Dairy'),
+    'gluten':     (icon: '🌾', label: 'Gluten'),
+    'nuts':       (icon: '🥜', label: 'Nuts'),
+    'egg':        (icon: '🥚', label: 'Egg'),
+  };
+
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return GestureDetector(
       onLongPress: () => _showEditDialog(context),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Theme.of(context).cardColor,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: Theme.of(context).dividerColor.withOpacity(0.5)),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.5)),
           boxShadow: [
-             if (Theme.of(context).brightness == Brightness.light)
-               BoxShadow(
-                 color: Colors.black.withOpacity(0.03),
-                 blurRadius: 10,
-                 offset: const Offset(0, 4),
-               )
+            if (!isDark)
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              )
           ],
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.translatedName,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.translatedName,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        item.originalName,
+                        style: TextStyle(
+                          color: Theme.of(context).disabledColor,
+                          fontSize: 13,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${item.currency}${item.price % 1 == 0 ? item.price.toStringAsFixed(0) : item.price.toStringAsFixed(1)}',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+                      ),
+                    ],
                   ),
-                  Text(
-                    item.originalName,
-                    style: TextStyle(
-                      color: Theme.of(context).disabledColor,
-                      fontWeight: FontWeight.w500,
-                      fontSize: 14,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${item.currency}${item.price}',
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-                  ),
-                ],
-              ),
+                ),
+                _QuantityControl(item: item),
+              ],
             ),
-            
-            item.quantity == 0
-            ? IconButton.filled(
-                style: IconButton.styleFrom(
-                  backgroundColor: Theme.of(context).secondaryHeaderColor.withOpacity(0.1),
-                  foregroundColor: AppColors.citrus600,
-                ),
-                icon: const Icon(Icons.add),
-                onPressed: () => context.read<AppProvider>().updateQuantity(item.id, 1),
-              )
-            : Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).dividerColor.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: Row(
-                  children: [
-                     GestureDetector(
-                       onTap: () => context.read<AppProvider>().updateQuantity(item.id, -1),
-                       child: Container(
-                         width: 36, height: 36,
-                         decoration: BoxDecoration(
-                           color: Theme.of(context).cardColor,
-                           shape: BoxShape.circle,
-                         ),
-                         child: Icon(Icons.remove, color: Theme.of(context).iconTheme.color, size: 20),
-                       ),
-                     ),
-                     Padding(
-                       padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                       child: Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                     ),
-                     GestureDetector(
-                       onTap: () => context.read<AppProvider>().updateQuantity(item.id, 1),
-                       child: Container(
-                         width: 36, height: 36,
-                         decoration: const BoxDecoration(
-                           color: AppColors.citrus500,
-                           shape: BoxShape.circle,
-                         ),
-                         child: const Icon(Icons.add, color: Colors.white, size: 20),
-                       ),
-                     ),
-                  ],
-                ),
+
+            // Allergen / dietary tags
+            if (item.tags.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: item.tags.map((tag) {
+                  final meta = _tagMeta[tag];
+                  if (meta == null) return const SizedBox.shrink();
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).dividerColor.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${meta.icon} ${meta.label}',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    ),
+                  );
+                }).toList(),
               ),
+            ],
           ],
         ),
       ),
@@ -363,28 +555,21 @@ class _MenuItemCard extends StatelessWidget {
           ),
         ),
         actions: [
-          // Delete Button
           TextButton(
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            onPressed: () {
-              provider.removeMenuItem(item.id);
-              Navigator.pop(ctx);
-            },
+            onPressed: () { provider.removeMenuItem(item.id); Navigator.pop(ctx); },
             child: Text(AppLocalizations.of(context)!.delete ?? 'Delete'),
           ),
-          // Cancel
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text(AppLocalizations.of(context)!.cancel ?? 'Cancel'),
           ),
-          // Save
           FilledButton(
             onPressed: () {
-              final newPrice = double.tryParse(priceCtrl.text) ?? item.price;
               final newItem = item.copyWith(
                 translatedName: nameCtrl.text,
                 originalName: originalCtrl.text,
-                price: newPrice,
+                price: double.tryParse(priceCtrl.text) ?? item.price,
               );
               provider.updateMenuItem(newItem);
               Navigator.pop(ctx);
@@ -392,6 +577,76 @@ class _MenuItemCard extends StatelessWidget {
             child: Text(AppLocalizations.of(context)!.save ?? 'Save'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuantityControl extends StatelessWidget {
+  final MenuItem item;
+  const _QuantityControl({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    if (item.quantity == 0) {
+      return IconButton.filled(
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.citrus500.withValues(alpha: 0.12),
+          foregroundColor: AppColors.citrus500,
+        ),
+        icon: const Icon(Icons.add),
+        onPressed: () => context.read<AppProvider>().updateQuantity(item.id, 1),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).dividerColor.withValues(alpha: 0.2),
+        borderRadius: BorderRadius.circular(30),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _CircleBtn(
+            icon: Icons.remove,
+            color: Theme.of(context).cardColor,
+            iconColor: Theme.of(context).iconTheme.color,
+            onTap: () => context.read<AppProvider>().updateQuantity(item.id, -1),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text('${item.quantity}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          ),
+          _CircleBtn(
+            icon: Icons.add,
+            color: AppColors.citrus500,
+            iconColor: Colors.white,
+            onTap: () => context.read<AppProvider>().updateQuantity(item.id, 1),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CircleBtn extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final Color? iconColor;
+  final VoidCallback onTap;
+
+  const _CircleBtn({required this.icon, required this.color, this.iconColor, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        child: Icon(icon, color: iconColor, size: 18),
       ),
     );
   }

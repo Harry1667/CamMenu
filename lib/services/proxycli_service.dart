@@ -29,9 +29,9 @@ class ProxyCLIResult {
     return ProxyCLIResult(
       ok: json['ok'] as bool? ?? false,
       content: json['content'] as String? ?? '',
-      inputTokens: json['input_tokens'] as int? ?? 0,
-      outputTokens: json['output_tokens'] as int? ?? 0,
-      latencyMs: json['latency_ms'] as int? ?? 0,
+      inputTokens: (json['input_tokens'] as num?)?.toInt() ?? 0,
+      outputTokens: (json['output_tokens'] as num?)?.toInt() ?? 0,
+      latencyMs: (json['latency_ms'] as num?)?.toInt() ?? 0,
       actualProvider: json['actual_provider'] as String? ?? '',
       actualModel: json['actual_model'] as String? ?? '',
       error: json['error'] as String?,
@@ -39,17 +39,16 @@ class ProxyCLIResult {
   }
 }
 
-// 圖片掃描：flash 走 Gemini CLI OAuth 免費路徑（~2.5s），失敗再交給 auto-route。
-// 移除 gemini-2.5-pro：menu OCR 不需要 pro，多一輪只是浪費時間和成本。
+// 圖片掃描 provider 輪換：Gemini → OpenAI → Claude
+// Gemini 掛掉自動切 OpenAI，再掛再切 Claude，全部掛才拋錯。
 const _scanModels = [
-  (provider: 'gemini', model: 'gemini-2.5-flash', timeoutSec: 90),
-  (provider: '',       model: '',                  timeoutSec: 90), // auto-route
+  (provider: 'gemini', model: 'gemini-2.5-flash',          timeoutSec: 90),
+  (provider: 'openai', model: 'gpt-4o-mini',               timeoutSec: 90),
+  (provider: 'claude', model: 'claude-haiku-4-5-20251001', timeoutSec: 90),
 ];
 
 class ProxyCLIService {
   static const String _proxyUrl = 'https://clip.twloop.com/api/chat';
-  static const String _geminiUrl =
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
   static const String _project = 'harry-cammenu';
 
   String get _token => ConfigService().proxycliToken;
@@ -80,21 +79,19 @@ class ProxyCLIService {
           timeoutSec: cfg.timeoutSec,
         );
         final items = _parseMenuItems(result.content);
-        debugPrint('[AI] ProxyCLI OK: ${result.actualProvider}/${result.actualModel} '
-            '${result.latencyMs}ms ${result.inputTokens}+${result.outputTokens}tk');
+        debugPrint('[AI] OK: ${result.actualProvider}/${result.actualModel} '
+            '${result.latencyMs}ms in=${result.inputTokens} out=${result.outputTokens}tk');
         return (items: items, result: result);
-      } on _AuthError {
-        // Token 無效：proxycli 全路徑都會失敗，直接跳 Gemini API fallback
-        debugPrint('[AI] ProxyCLI auth 失敗，直接切換 Gemini API 備用');
-        break;
+      } on _AuthError catch (e) {
+        // Token 無效：全部 proxy 路徑都會失敗，直接放棄
+        debugPrint('[AI] Auth 失敗，停止輪換: $e');
+        throw Exception('ProxyCLI token 無效，請檢查設定');
       } catch (e) {
-        debugPrint('[AI] ProxyCLI ${cfg.model.isEmpty ? "auto-route" : cfg.model} 失敗: $e');
+        debugPrint('[AI] ${cfg.provider}/${cfg.model} 失敗，切換下一個: $e');
       }
     }
 
-    // Gemini direct API fallback（proxy 全部掛掉才用）
-    debugPrint('[AI] ProxyCLI 全部失敗，切換 Gemini API 備用...');
-    return await _geminiApiFallback(imageBytesList, prompt: prompt);
+    throw Exception('所有 AI provider (Gemini/OpenAI/Claude) 均無法使用，請稍後再試');
   }
 
   /// 翻譯：單次 auto-route（server 依 prompt 長度自動選最便宜的 basic tier）
@@ -176,76 +173,28 @@ class ProxyCLIService {
   }
 
   // ─────────────────────────────────────────────
-  // Gemini API 備用（純 REST，不需 SDK）
-  // ─────────────────────────────────────────────
-
-  Future<({List<MenuItem> items, ProxyCLIResult result})> _geminiApiFallback(
-    List<Uint8List> imageBytesList, {
-    required String prompt,
-  }) async {
-    final apiKey = ConfigService().getRandomApiKey();
-    if (apiKey.isEmpty) {
-      throw Exception('ProxyCLI 全部失敗，且 Gemini API key 未設定');
-    }
-
-    final parts = <Map<String, dynamic>>[
-      {'text': prompt},
-      ...imageBytesList.map((b) => {
-        'inlineData': {'mimeType': 'image/jpeg', 'data': base64Encode(b)},
-      }),
-    ];
-
-    final startMs = DateTime.now().millisecondsSinceEpoch;
-
-    final response = await http.post(
-      Uri.parse('$_geminiUrl?key=$apiKey'),
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'contents': [
-          {'parts': parts}
-        ],
-        'generationConfig': {
-          'temperature': 0.1,
-          'responseMimeType': 'application/json',
-        },
-      }),
-    ).timeout(const Duration(seconds: 120));
-
-    if (response.statusCode != 200) {
-      throw Exception(
-          'Gemini API 備用失敗 HTTP ${response.statusCode}: ${response.body.substring(0, 200)}');
-    }
-
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
-    final text =
-        (data['candidates']?[0]?['content']?['parts']?[0]?['text'] ?? '') as String;
-    final usage = data['usageMetadata'] as Map<String, dynamic>? ?? {};
-
-    final items = _parseMenuItems(text);
-
-    final fakeResult = ProxyCLIResult(
-      ok: true,
-      content: text,
-      inputTokens: usage['promptTokenCount'] as int? ?? 0,
-      outputTokens: usage['candidatesTokenCount'] as int? ?? 0,
-      latencyMs: DateTime.now().millisecondsSinceEpoch - startMs,
-      actualProvider: 'gemini-api-fallback',
-      actualModel: 'gemini-2.5-flash',
-    );
-
-    debugPrint('[AI] Gemini API 備用成功，items=${items.length}');
-    return (items: items, result: fakeResult);
-  }
-
-  // ─────────────────────────────────────────────
   // 工具函式
   // ─────────────────────────────────────────────
 
   static List<MenuItem> _parseMenuItems(String text) {
-    final json = _extractJson(text);
-    final List<dynamic> list = jsonDecode(json);
-    if (list.isEmpty) throw Exception('AI 未辨識到菜單項目');
+    final jsonStr = _extractJson(text);
 
+    // 1. 正常解析
+    try {
+      final list = jsonDecode(jsonStr) as List<dynamic>;
+      if (list.isEmpty) throw Exception('AI 未辨識到菜單項目');
+      return _mapItems(list);
+    } on FormatException {
+      // 2. JSON 截斷救援：找最後一個完整的 {} 物件
+      debugPrint('[AI] JSON 截斷，嘗試救援部分項目...');
+      final recovered = _recoverTruncated(jsonStr);
+      if (recovered.isEmpty) throw Exception('AI 回傳的 JSON 無法解析');
+      debugPrint('[AI] 救援成功，取得 ${recovered.length} 個項目');
+      return recovered;
+    }
+  }
+
+  static List<MenuItem> _mapItems(List<dynamic> list) {
     return list.asMap().entries.map((e) {
       final item = e.value as Map<String, dynamic>;
       return MenuItem(
@@ -256,30 +205,91 @@ class ProxyCLIService {
         price: (item['price'] is num) ? (item['price'] as num).toDouble() : 0.0,
         currency: item['currency']?.toString() ?? '\$',
         quantity: 0,
+        tags: (item['tags'] as List<dynamic>?)?.map((t) => t.toString()).toList() ?? [],
       );
     }).toList();
   }
 
-  static String _extractJson(String text) {
-    text = text.trim();
-    final block = RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```').firstMatch(text);
-    if (block != null) return block.group(1)!.trim();
-    final s = text.indexOf('['), e = text.lastIndexOf(']');
-    if (s != -1 && e > s) return text.substring(s, e + 1);
-    return text;
+  /// 從截斷的 JSON 字串中取出所有完整的 {...} 物件
+  static List<MenuItem> _recoverTruncated(String text) {
+    final start = text.indexOf('[');
+    if (start == -1) return [];
+    final fragment = text.substring(start);
+
+    // 掃描找最後一個完整物件的結尾位置
+    int depth = 0;
+    bool inString = false;
+    bool escape = false;
+    int arrayDepth = 0;
+    int lastCompleteObjEnd = -1;
+
+    for (int i = 0; i < fragment.length; i++) {
+      final c = fragment[i];
+      if (escape) { escape = false; continue; }
+      if (c == '\\') { escape = true; continue; }
+      if (c == '"') { inString = !inString; continue; }
+      if (inString) continue;
+
+      if (c == '[') arrayDepth++;
+      else if (c == ']') arrayDepth--;
+      else if (c == '{') depth++;
+      else if (c == '}') {
+        depth--;
+        // depth==0 且 arrayDepth==1 表示一個頂層物件結束
+        if (depth == 0 && arrayDepth == 1) lastCompleteObjEnd = i;
+      }
+    }
+
+    if (lastCompleteObjEnd == -1) return [];
+
+    // 補上 ] 讓 JSON 合法
+    final repaired = fragment.substring(0, lastCompleteObjEnd + 1) + ']';
+    try {
+      final list = jsonDecode(repaired) as List<dynamic>;
+      return _mapItems(list);
+    } catch (_) {
+      return [];
+    }
   }
 
-  // 精簡版 prompt — 保留所有精準度規則，移除冗贅的 Role/Task 標題文字
-  // 省下約 50–70 input tokens/次
+  static String _extractJson(String text) {
+    text = text.trim();
+    // 優先匹配 ```json ... ``` 程式碼區塊
+    final block = RegExp(r'```(?:json)?\s*([\s\S]*?)\s*```').firstMatch(text);
+    if (block != null) return block.group(1)!.trim();
+    // 找第一個 [ 到最後一個 ]（正確的整個 array）
+    final s = text.indexOf('[');
+    if (s == -1) return text;
+    // 從 [ 往後找配對的 ]，不用 lastIndexOf 避免誤抓內層 ]
+    int depth = 0;
+    bool inString = false;
+    bool escape = false;
+    for (int i = s; i < text.length; i++) {
+      final c = text[i];
+      if (escape) { escape = false; continue; }
+      if (c == '\\') { escape = true; continue; }
+      if (c == '"') { inString = !inString; continue; }
+      if (inString) continue;
+      if (c == '[') depth++;
+      else if (c == ']') {
+        depth--;
+        if (depth == 0) return text.substring(s, i + 1);
+      }
+    }
+    // 找不到配對的 ] → 返回從 [ 開始的截斷內容（讓 recover 處理）
+    return text.substring(s);
+  }
+
   static String _buildMenuPrompt(String targetLanguage) => '''
 Menu OCR + translator. Extract ALL items from image(s) into JSON array.
 translatedName target: $targetLanguage
 
 PRICING: Scan headers first ("ALL 130円","均一価","各120円"); items inherit if no own price; null if unknown; NEVER 0 unless menu says "Free".
 ORDER: Row by row TOP→BOTTOM; within each row RIGHT→LEFT (Japanese menus).
+TAGS: Add applicable tags from: "vegetarian","vegan","seafood","meat","spicy","dairy","gluten","nuts","egg". Empty array if unsure.
 
 Return ONLY valid JSON array, no markdown, no extra text:
-[{"originalName":"","translatedName":"","price":130,"currency":"JPY","category":""}]''';
+[{"originalName":"","translatedName":"","price":130,"currency":"JPY","category":"","tags":[]}]''';
 
   static String _buildTranslatePrompt(String text, String targetLanguage) =>
       'Translate to $targetLanguage. Reply with translation only:\n$text';

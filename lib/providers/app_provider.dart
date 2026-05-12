@@ -54,6 +54,30 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
   bool _isViewingHistory = false;
   String? _errorMessage;
 
+  // Budget & Restaurant
+  double? _budget;
+  String? _restaurantName;
+  String? _sessionNotes;
+
+  double? get budget => _budget;
+  String? get restaurantName => _restaurantName;
+  String? get sessionNotes => _sessionNotes;
+
+  void setBudget(double? amount) {
+    _budget = amount;
+    notifyListeners();
+  }
+
+  void setRestaurantName(String? name) {
+    _restaurantName = name?.trim().isEmpty == true ? null : name?.trim();
+    notifyListeners();
+  }
+
+  void setSessionNotes(String? notes) {
+    _sessionNotes = notes?.trim().isEmpty == true ? null : notes?.trim();
+    notifyListeners();
+  }
+
   // New Monetization State
   bool _isPro = false;
   DateTime? _proExpirationDate; 
@@ -325,8 +349,11 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     _currentMenuItems = [];
     _currentImageBytes = [];
     _currentImagePaths = [];
-    _currentScanId = null; // [NEW]
+    _currentScanId = null;
     _errorMessage = null;
+    _budget = null;
+    _restaurantName = null;
+    _sessionNotes = null;
     navigateTo(AppState.home);
   }
 
@@ -512,10 +539,12 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     final newRecord = OrderRecord(
       id: const Uuid().v4(),
       timestamp: DateTime.now().millisecondsSinceEpoch,
-      items: List.from(_currentMenuItems), // [FIX] Save Full Menu, not just cart
+      items: List.from(_currentMenuItems),
       totalAmount: totalAmount,
       currency: currency,
-      imagePaths: savedPaths, 
+      imagePaths: savedPaths,
+      restaurantName: _restaurantName,
+      notes: _sessionNotes,
     );
 
     _history.insert(0, newRecord); // Add to top

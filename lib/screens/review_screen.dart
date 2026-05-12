@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'waiter_screen.dart';
 import '../providers/app_provider.dart';
 import '../models/menu_item.dart';
@@ -7,8 +8,15 @@ import '../config/app_theme.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import 'paywall_screen.dart';
 
-class ReviewScreen extends StatelessWidget {
+class ReviewScreen extends StatefulWidget {
   const ReviewScreen({super.key});
+
+  @override
+  State<ReviewScreen> createState() => _ReviewScreenState();
+}
+
+class _ReviewScreenState extends State<ReviewScreen> {
+  final GlobalKey _shareKey = GlobalKey();
 
   @override
   Widget build(BuildContext context) {
@@ -21,18 +29,24 @@ class ReviewScreen extends StatelessWidget {
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          // If viewing history, back goes to Home. If new order, back goes to Ordering
-          onPressed: () => provider.isViewingHistory 
+          onPressed: () => provider.isViewingHistory
               ? provider.navigateTo(AppState.home)
               : provider.navigateTo(AppState.ordering),
         ),
         title: Text(
-          provider.isViewingHistory 
-              ? AppLocalizations.of(context)!.orderDetails 
-              : AppLocalizations.of(context)!.reviewTitle, 
-          style: const TextStyle(fontWeight: FontWeight.bold)
+          provider.isViewingHistory
+              ? AppLocalizations.of(context)!.orderDetails
+              : AppLocalizations.of(context)!.reviewTitle,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            key: _shareKey,
+            icon: const Icon(Icons.share_rounded),
+            onPressed: () => _shareOrder(context, provider),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -59,7 +73,7 @@ class ReviewScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(32),
                      boxShadow: [
                        BoxShadow(
-                         color: Colors.black.withOpacity(0.05),
+                         color: Colors.black.withValues(alpha:0.05),
                          blurRadius: 20,
                          offset: const Offset(0, 10),
                        )
@@ -72,13 +86,30 @@ class ReviewScreen extends StatelessWidget {
                           Container(width: 8, height: 8, decoration: BoxDecoration(color: Theme.of(context).iconTheme.color, shape: BoxShape.circle)),
                           const SizedBox(width: 8),
                           Text(
-                            (provider.isViewingHistory 
-                                ? AppLocalizations.of(context)!.orderDetails 
-                                : AppLocalizations.of(context)!.reviewTitle).toUpperCase(), 
-                            style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5, fontSize: 12)
+                            (provider.isViewingHistory
+                                ? AppLocalizations.of(context)!.orderDetails
+                                : AppLocalizations.of(context)!.reviewTitle).toUpperCase(),
+                            style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1.5, fontSize: 12),
                           ),
                         ],
                       ),
+                      if (provider.restaurantName != null && provider.restaurantName!.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(Icons.storefront_rounded, size: 16, color: AppColors.citrus500),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                provider.restaurantName!,
+                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       const SizedBox(height: 24),
                           ...cart.map((item) {
                             final converted = context.read<AppProvider>().convertPrice(item.price, item.currency);
@@ -111,7 +142,7 @@ class ReviewScreen extends StatelessWidget {
                                             IconButton(
                                               icon: Icon(Icons.volume_up, 
                                                 size: 20, 
-                                                color: provider.isPro ? AppColors.citrus500 : Colors.grey.withOpacity(0.5)
+                                                color: provider.isPro ? AppColors.citrus500 : Colors.grey.withValues(alpha:0.5)
                                               ),
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(),
@@ -134,7 +165,7 @@ class ReviewScreen extends StatelessWidget {
                                             child: Container(
                                               padding: provider.isPro ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                               decoration: provider.isPro ? null : BoxDecoration(
-                                                color: Colors.grey.withOpacity(0.1),
+                                                color: Colors.grey.withValues(alpha:0.1),
                                                 borderRadius: BorderRadius.circular(4),
                                               ),
                                               child: Row(
@@ -339,33 +370,33 @@ class ReviewScreen extends StatelessWidget {
 
 
           Padding(
-            padding: const EdgeInsets.all(24.0),
+            padding: EdgeInsets.fromLTRB(24, 12, 24, MediaQuery.of(context).padding.bottom + 16),
             child: SizedBox(
               width: double.infinity,
-              height: 64,
+              height: 56,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.citrus500,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   elevation: 8,
-                  shadowColor: AppColors.citrus500.withOpacity(0.5),
+                  shadowColor: AppColors.citrus500.withValues(alpha: 0.5),
                 ),
                 onPressed: () {
-                   if (provider.isViewingHistory) {
-                     provider.navigateTo(AppState.home);
-                   } else {
-                     Navigator.push(
-                       context,
-                       MaterialPageRoute(builder: (context) => const WaiterScreen()),
-                     );
-                   }
+                  if (provider.isViewingHistory) {
+                    provider.navigateTo(AppState.home);
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const WaiterScreen()),
+                    );
+                  }
                 },
                 child: Text(
-                  provider.isViewingHistory 
-                      ? AppLocalizations.of(context)!.backToHome 
-                      : AppLocalizations.of(context)!.confirmShow, 
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)
+                  provider.isViewingHistory
+                      ? AppLocalizations.of(context)!.backToHome
+                      : AppLocalizations.of(context)!.confirmShow,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -373,6 +404,29 @@ class ReviewScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  void _shareOrder(BuildContext context, AppProvider provider) {
+    final cart = provider.cart;
+    final total = provider.totalAmount;
+    final currency = provider.currency;
+
+    final buf = StringBuffer();
+    if (provider.restaurantName != null && provider.restaurantName!.isNotEmpty) {
+      buf.writeln('🍴 ${provider.restaurantName}');
+      buf.writeln();
+    }
+    for (final item in cart) {
+      buf.writeln('${item.quantity}× ${item.translatedName}  $currency${(item.price * item.quantity).toStringAsFixed(0)}');
+    }
+    buf.writeln();
+    buf.writeln('Total: $currency${total.toStringAsFixed(0)}');
+
+    final RenderBox? box = _shareKey.currentContext?.findRenderObject() as RenderBox?;
+    final Rect origin = box != null
+        ? box.localToGlobal(Offset.zero) & box.size
+        : Rect.fromLTWH(0, 0, 100, 50);
+    Share.share(buf.toString().trim(), sharePositionOrigin: origin);
   }
 
   void _showUpgradeDialog(BuildContext context) {

@@ -7,9 +7,11 @@ class OrderRecord {
   final List<MenuItem> items;
   final double totalAmount;
   final String currency;
-  final String? imageBase64; // [NEW] Support for Base64 image storage
-  final List<String> imagePaths; // Backwards compatibility for local history
-  final String? imageUrl; // [NEW] Legacy support for Firebase Storage
+  final String? imageBase64;
+  final List<String> imagePaths;
+  final String? imageUrl;
+  final String? restaurantName; // 餐廳備註
+  final String? notes;          // 其他備註
 
   OrderRecord({
     required this.id,
@@ -17,9 +19,11 @@ class OrderRecord {
     required this.items,
     required this.totalAmount,
     required this.currency,
-    this.imagePaths = const [], 
+    this.imagePaths = const [],
     this.imageBase64,
     this.imageUrl,
+    this.restaurantName,
+    this.notes,
   });
 
   Map<String, dynamic> toJson() {
@@ -32,6 +36,8 @@ class OrderRecord {
       'imagePaths': imagePaths,
       'imageBase64': imageBase64,
       'imageUrl': imageUrl,
+      'restaurantName': restaurantName,
+      'notes': notes,
     };
   }
 
@@ -48,6 +54,8 @@ class OrderRecord {
       imagePaths: (json['imagePaths'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       imageBase64: json['imageBase64'],
       imageUrl: json['imageUrl'],
+      restaurantName: json['restaurantName'],
+      notes: json['notes'],
     );
   }
 }
