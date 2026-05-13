@@ -56,17 +56,33 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Background Image with Overlay
+          // 1. Background — layered radial glow over deep base
           Container(
             decoration: const BoxDecoration(
-               image: DecorationImage(
-                 image: AssetImage('assets/images/welcome_bg.jpg'), // Ensure this exists or use placeholder logic
-                 fit: BoxFit.cover,
-                 opacity: 0.6, // Dim the image directly
-               ),
+              gradient: RadialGradient(
+                center: Alignment(0, -0.5),
+                radius: 1.2,
+                colors: [Color(0xFF2A1E08), Color(0xFF0A0A12)],
+              ),
             ),
-            child: Container(
-               color: Colors.black.withOpacity(0.4), // Additional overlay
+          ),
+          Positioned(
+            top: -120,
+            right: -100,
+            child: IgnorePointer(
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFFFB300).withOpacity(0.25),
+                      const Color(0xFFFFB300).withOpacity(0),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           

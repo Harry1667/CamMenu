@@ -387,7 +387,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Unlimited AI Scans & Premium Features'**
+  /// **'Walk into any restaurant. Order what you actually want.'**
   String get paywallSubtitle;
 
   /// No description provided for @viewPrivileges.
@@ -753,13 +753,13 @@ abstract class AppLocalizations {
   /// No description provided for @paywallTitleOnboarding.
   ///
   /// In en, this message translates to:
-  /// **'Unlock CamMenu Pro'**
+  /// **'Travel ready, before you go'**
   String get paywallTitleOnboarding;
 
   /// No description provided for @paywallSubtitleOnboarding.
   ///
   /// In en, this message translates to:
-  /// **'Start your 7-Day Free Trial'**
+  /// **'7 days free · Cancel anytime'**
   String get paywallSubtitleOnboarding;
 
   /// No description provided for @startFreeTrial.
@@ -851,6 +851,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Monthly Pass'**
   String get monthlyPass;
+
+  /// No description provided for @annualPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual Pass'**
+  String get annualPass;
 
   /// No description provided for @dailyPassDesc.
   ///
@@ -977,6 +983,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue as Guest'**
   String get continueAsGuest;
+
+  /// No description provided for @lifetimeAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Lifetime Access'**
+  String get lifetimeAccess;
+
+  /// No description provided for @lifetimeAccessDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay once, use forever'**
+  String get lifetimeAccessDesc;
+
+  /// No description provided for @scanCredits10.
+  ///
+  /// In en, this message translates to:
+  /// **'10 Scan Credits'**
+  String get scanCredits10;
+
+  /// No description provided for @scanCredits10Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'10 scans · Never expire'**
+  String get scanCredits10Desc;
+
+  /// No description provided for @scanCredits30.
+  ///
+  /// In en, this message translates to:
+  /// **'30 Scan Credits'**
+  String get scanCredits30;
+
+  /// No description provided for @scanCredits30Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'30 scans · Never expire'**
+  String get scanCredits30Desc;
+
+  /// No description provided for @annualPassDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'365 days unlimited access'**
+  String get annualPassDesc;
+
+  /// No description provided for @subscriptionTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get subscriptionTab;
+
+  /// No description provided for @oneTimeTab.
+  ///
+  /// In en, this message translates to:
+  /// **'One-Time'**
+  String get oneTimeTab;
+
+  /// No description provided for @weeklySubscriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly · Cancel anytime'**
+  String get weeklySubscriptionLabel;
+
+  /// No description provided for @monthlySubscriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly · Cancel anytime'**
+  String get monthlySubscriptionLabel;
+
+  /// No description provided for @annualSubscriptionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly · Cancel anytime'**
+  String get annualSubscriptionLabel;
+
+  /// No description provided for @oneTimeForever.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time purchase · Never expires'**
+  String get oneTimeForever;
+
+  /// No description provided for @perWeekApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'~{price}/week'**
+  String perWeekApprox(String price);
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @loadFailedGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load products'**
+  String get loadFailedGeneric;
+
+  /// No description provided for @loadFailedStoreUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect to App Store'**
+  String get loadFailedStoreUnavailable;
+
+  /// No description provided for @loadFailedStoreUnavailableHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Make sure your device is signed in to Apple ID with internet access. Simulators need a StoreKit Configuration enabled in Xcode.'**
+  String get loadFailedStoreUnavailableHint;
+
+  /// No description provided for @loadFailedNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Products not yet available'**
+  String get loadFailedNotReady;
+
+  /// No description provided for @loadFailedNotReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'All products must be \"Ready to Submit\" in App Store Connect with the Paid Apps Agreement signed.'**
+  String get loadFailedNotReadyHint;
+
+  /// No description provided for @loadFailedPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Some products unavailable'**
+  String get loadFailedPartial;
+
+  /// No description provided for @loadFailedPartialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'These product IDs weren\'t found in App Store Connect:'**
+  String get loadFailedPartialHint;
+
+  /// No description provided for @featureUnlimitedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it all'**
+  String get featureUnlimitedTitle;
+
+  /// No description provided for @featureUnlimitedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole menu in one go'**
+  String get featureUnlimitedSubtitle;
+
+  /// No description provided for @featureNoAdsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No interruptions'**
+  String get featureNoAdsTitle;
+
+  /// No description provided for @featureNoAdsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Read in peace'**
+  String get featureNoAdsSubtitle;
+
+  /// No description provided for @featureCurrencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'See it in your money'**
+  String get featureCurrencyTitle;
+
+  /// No description provided for @featureCurrencySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live rates, instant'**
+  String get featureCurrencySubtitle;
+
+  /// No description provided for @featureVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hear it spoken'**
+  String get featureVoiceTitle;
+
+  /// No description provided for @featureVoiceSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any dish name'**
+  String get featureVoiceSubtitle;
+
+  /// No description provided for @watchAdForScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch a video for 1 scan'**
+  String get watchAdForScan;
+
+  /// No description provided for @watchAdLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading video…'**
+  String get watchAdLoading;
+
+  /// No description provided for @watchAdReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Great! 1 bonus scan added.'**
+  String get watchAdReward;
+
+  /// No description provided for @watchAdNotReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad not ready, try again in a moment.'**
+  String get watchAdNotReady;
+
+  /// No description provided for @trialActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial · {days} days left'**
+  String trialActiveBadge(int days);
+
+  /// No description provided for @trialEndedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Free trial ended. Upgrade for unlimited scans.'**
+  String get trialEndedHint;
+
+  /// No description provided for @guestQuotaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of scans for today'**
+  String get guestQuotaTitle;
+
+  /// No description provided for @guestQuotaMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'No sign-in required — pick a pack or sign in to unlock 7 days free.'**
+  String get guestQuotaMessage;
+
+  /// No description provided for @guestBuyNoSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy a pack (no sign-in)'**
+  String get guestBuyNoSignIn;
+
+  /// No description provided for @guestSignInForTrial.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in for 7-day trial'**
+  String get guestSignInForTrial;
+
+  /// No description provided for @allergenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Allergens:'**
+  String get allergenHint;
+
+  /// No description provided for @tip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip'**
+  String get tip;
+
+  /// No description provided for @tipNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get tipNone;
+
+  /// No description provided for @tipCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get tipCustom;
+
+  /// No description provided for @tipCustomDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom tip %'**
+  String get tipCustomDialogTitle;
+
+  /// No description provided for @tipAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip ({percent}%)'**
+  String tipAmount(int percent);
+
+  /// No description provided for @grandTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Grand Total'**
+  String get grandTotal;
+
+  /// No description provided for @tagVegetarian.
+  ///
+  /// In en, this message translates to:
+  /// **'Veg'**
+  String get tagVegetarian;
+
+  /// No description provided for @tagVegan.
+  ///
+  /// In en, this message translates to:
+  /// **'Vegan'**
+  String get tagVegan;
+
+  /// No description provided for @tagSeafood.
+  ///
+  /// In en, this message translates to:
+  /// **'Seafood'**
+  String get tagSeafood;
+
+  /// No description provided for @tagMeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Meat'**
+  String get tagMeat;
+
+  /// No description provided for @tagSpicy.
+  ///
+  /// In en, this message translates to:
+  /// **'Spicy'**
+  String get tagSpicy;
+
+  /// No description provided for @tagDairy.
+  ///
+  /// In en, this message translates to:
+  /// **'Dairy'**
+  String get tagDairy;
+
+  /// No description provided for @tagGluten.
+  ///
+  /// In en, this message translates to:
+  /// **'Gluten'**
+  String get tagGluten;
+
+  /// No description provided for @tagNuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Nuts'**
+  String get tagNuts;
+
+  /// No description provided for @tagEgg.
+  ///
+  /// In en, this message translates to:
+  /// **'Egg'**
+  String get tagEgg;
 }
 
 class _AppLocalizationsDelegate

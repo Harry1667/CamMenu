@@ -82,15 +82,11 @@ class WaiterScreen extends StatelessWidget {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: Icon(Icons.volume_up, 
-                                    color: provider.isPro ? AppColors.citrus500 : Colors.grey.withOpacity(0.5)
+                                  icon: const Icon(Icons.volume_up,
+                                    color: AppColors.citrus500,
                                   ),
                                   onPressed: () {
-                                    if (provider.isPro) {
-                                      context.read<AppProvider>().playTts(item);
-                                    } else {
-                                      _showUpgradeDialog(context);
-                                    }
+                                    context.read<AppProvider>().playTts(item);
                                   },
                                 ),
                               ],

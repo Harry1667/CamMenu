@@ -22,6 +22,7 @@ import 'package:url_launcher/url_launcher.dart'; // 🔗 開 App Store
 import 'profile_screen.dart';
 import 'history_screen.dart';
 import '../services/analytics_service.dart'; // 📊 Analytics
+import '../services/ad_service.dart'; // 🎬 Rewarded ad
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -109,37 +110,8 @@ class _HomeScreenState extends State<HomeScreen> {
     if (errorMessage != null) {
       if (errorMessage == "QUOTA_EXCEEDED") {
          WidgetsBinding.instance.addPostFrameCallback((_) {
-             if (ModalRoute.of(context)?.isCurrent == true) { 
-                showDialog(
-                  context: context,
-                  barrierDismissible: false,
-                  builder: (context) => AlertDialog(
-                    title: Text(AppLocalizations.of(context)!.pointsExhaustedTitle, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    content: Text(AppLocalizations.of(context)!.pointsExhaustedMessage, textAlign: TextAlign.center),
-                    actions: [
-                      TextButton(
-                        onPressed: () {
-                           Navigator.pop(context); // Close Dialog
-                           // Provider clearing logic handled by navigateTo(home) or explicit clear?
-                           // Actually we want to go straight to Paywall.
-                           Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const PaywallScreen()),
-                           );
-                           // Clear error so we don't loop back to this dialog immediately
-                           context.read<AppProvider>().clearError();
-                        },
-                        child: Text(AppLocalizations.of(context)!.getImmediately, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                           Navigator.pop(context);
-                           context.read<AppProvider>().clearError();
-                        },
-                        child: Text(AppLocalizations.of(context)!.cancel, style: const TextStyle(color: Colors.grey)),
-                      )
-                    ],
-                  ),
-                );
+             if (ModalRoute.of(context)?.isCurrent == true) {
+                _showQuotaExceededDialog(context);
              }
          });
       } else {
@@ -244,62 +216,90 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header & Settings
+                // Header — flex 1:2:1 so Status (which can be Pro/Trial/Free of varying width)
+                // always has 2× the room of the side buttons. Status is also FittedBox-wrapped
+                // so it scales down on very narrow screens instead of overflowing.
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        // Left: Pass Button
-                        _buildHeaderButton(
-                          context,
-                          icon: Icons.card_membership_rounded,
-                          label: AppLocalizations.of(context)!.pass,
-                          onTap: () {
-                             Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const PaywallScreen()),
-                             );
-                          },
-                        ),
-
-                        // Center: Status Indicator（用 Flexible 避免小螢幕擠爆）
-                        Flexible(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 6),
-                            child: _buildStatusIndicator(context, provider),
+                        // Left: Pass button (aligned left)
+                        Expanded(
+                          flex: 1,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: _buildHeaderButton(
+                                context,
+                                icon: Icons.card_membership_rounded,
+                                label: AppLocalizations.of(context)!.pass,
+                                onTap: () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute(builder: (_) => const PaywallScreen()),
+                                  );
+                                },
+                              ),
+                            ),
                           ),
                         ),
 
-                        // Right: Profile Button (Dynamic)
-                        StreamBuilder<User?>(
-                          stream: AuthService().authStateChanges,
-                          builder: (context, snapshot) {
-                             final user = snapshot.data;
-                             Widget? avatar;
-                             if (user?.photoURL != null) {
-                               avatar = Container(
-                                 width: 24, 
-                                 height: 24,
-                                 decoration: BoxDecoration(
-                                   shape: BoxShape.circle,
-                                   image: DecorationImage(image: NetworkImage(user!.photoURL!), fit: BoxFit.cover),
-                                   border: Border.all(color: Colors.white, width: 1.5),
-                                 ),
-                               );
-                             }
-                             
-                             return _buildHeaderButton(
-                               context,
-                               icon: user?.photoURL == null ? Icons.person_rounded : null,
-                               customIcon: avatar,
-                               label: AppLocalizations.of(context)!.profile,
-                               onTap: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                        // Middle: Status indicator (centered, can shrink to fit)
+                        Expanded(
+                          flex: 2,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Align(
+                              alignment: Alignment.center,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: _buildStatusIndicator(context, provider),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // Right: Profile button (aligned right)
+                        Expanded(
+                          flex: 1,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: StreamBuilder<User?>(
+                              stream: AuthService().authStateChanges,
+                              builder: (context, snapshot) {
+                                final user = snapshot.data;
+                                Widget? avatar;
+                                if (user?.photoURL != null) {
+                                  avatar = Container(
+                                    width: 24,
+                                    height: 24,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      image: DecorationImage(image: NetworkImage(user!.photoURL!), fit: BoxFit.cover),
+                                      border: Border.all(color: Colors.white, width: 1.5),
+                                    ),
                                   );
-                               },
-                             );
-                          },
+                                }
+
+                                return _buildHeaderButton(
+                                  context,
+                                  icon: user?.photoURL == null ? Icons.person_rounded : null,
+                                  customIcon: avatar,
+                                  label: AppLocalizations.of(context)!.profile,
+                                  onTap: () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                                    );
+                                  },
+                                );
+                              },
+                            ),
+                          ),
+                          ),
                         ),
                       ],
                     ),
@@ -633,6 +633,135 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ).animate().scale(delay: 500.ms, duration: 400.ms, curve: Curves.easeOutBack),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showQuotaExceededDialog(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final adReady = AdService().isRewardedReady && ConfigService().rewardedAdEnabled;
+    final isGuest = AuthService().isGuestNotifier.value;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogCtx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          isGuest ? l10n.guestQuotaTitle : l10n.pointsExhaustedTitle,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        content: Text(
+          isGuest ? l10n.guestQuotaMessage : l10n.pointsExhaustedMessage,
+          textAlign: TextAlign.center,
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actions: [
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Primary action — guest sees "buy without sign-in" (one-time tab),
+              // signed-in users see standard upgrade.
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(dialogCtx);
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => PaywallScreen(
+                          initialTab: isGuest ? PaywallTab.oneTime : PaywallTab.subscription,
+                        ),
+                      ),
+                    );
+                    context.read<AppProvider>().clearError();
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandPrimary,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                  ),
+                  child: Text(
+                    isGuest ? l10n.guestBuyNoSignIn : l10n.getImmediately,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Guest-only: sign-in to unlock trial
+              if (isGuest) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(dialogCtx);
+                      context.read<AppProvider>().clearError();
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                      );
+                    },
+                    icon: const Icon(Icons.login_rounded, size: 18),
+                    label: Text(l10n.guestSignInForTrial),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      side: BorderSide(color: AppColors.brandPrimary.withValues(alpha: 0.6)),
+                      foregroundColor: AppColors.brandPrimary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+
+              // Rewarded ad (both guest & signed-in, if ready)
+              if (adReady)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      Navigator.pop(dialogCtx);
+                      context.read<AppProvider>().clearError();
+                      final earned = await AdService().showRewardedAd();
+                      if (!context.mounted) return;
+                      if (earned) {
+                        await context.read<AppProvider>().grantBonusScanFromAd();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.watchAdReward)),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.watchAdNotReady)),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.play_circle_outline, size: 18),
+                    label: Text(l10n.watchAdForScan),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      side: BorderSide(color: Theme.of(context).dividerColor),
+                    ),
+                  ),
+                ),
+              if (adReady) const SizedBox(height: 4),
+
+              // Tertiary: cancel
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogCtx);
+                  context.read<AppProvider>().clearError();
+                },
+                child: Text(l10n.cancel, style: const TextStyle(color: Colors.grey)),
+              ),
+            ],
           ),
         ],
       ),
@@ -1113,8 +1242,17 @@ class _HomeScreenState extends State<HomeScreen> {
                                   backgroundImage: user.photoURL != null ? NetworkImage(user.photoURL!) : null,
                                   child: user.photoURL == null ? const Icon(Icons.person) : null,
                                 ),
-                                title: Text(user.displayName ?? user.email ?? "User"),
-                                subtitle: Text(user.email ?? user.uid, style: const TextStyle(fontSize: 10)),
+                                title: Text(
+                                  user.displayName ?? user.email ?? "User",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                subtitle: Text(
+                                  user.email ?? user.uid,
+                                  style: const TextStyle(fontSize: 10),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                                 trailing: IconButton(
                                   icon: const Icon(Icons.logout, color: Colors.grey),
                                   onPressed: () => AuthService().signOut(),
@@ -1378,13 +1516,55 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         );
-    } 
-    
+    }
+
+    // Trial badge — new users get unlimited for N days.
+    if (provider.isInTrial) {
+      final l10n = AppLocalizations.of(context)!;
+      final days = provider.trialDaysRemaining.clamp(1, 999);
+      return GestureDetector(
+        onTap: () {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                AppColors.brandPrimary.withValues(alpha: 0.18),
+                AppColors.brandAccent.withValues(alpha: 0.10),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.brandPrimary.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.card_giftcard_rounded, color: AppColors.brandPrimary, size: 18),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  l10n.trialActiveBadge(days),
+                  style: const TextStyle(
+                    color: AppColors.brandPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     // Free Status
     final remaining = provider.dailyLimit - provider.dailyUsage;
     final displayCount = remaining > 0 ? remaining : 0;
     final total = provider.dailyLimit;
-    
+
     Color badgeColor = Colors.green;
     if (displayCount == 0) badgeColor = Colors.red;
     

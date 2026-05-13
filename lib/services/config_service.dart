@@ -26,7 +26,11 @@ class ConfigService {
       // ProxyCLI token（可從 Firebase 後台遠端設定，或 .env 本地備援）
       'proxycli_token': '',
       // 🛡️ 免費用戶每日掃描上限（可從 Firebase 後台遠端調整，不需更新 App）
-      'free_daily_limit': 1,
+      'free_daily_limit': 2,
+      // 🎁 新用戶免費試用天數（從首次開啟 App 算起，期間內無限掃描）
+      'trial_days': 7,
+      // 🎬 Rewarded Ad（看影片換掃描額度）開關
+      'rewarded_ad_enabled': true,
       // 🔔 全局廣告開關
       'ads_enabled': true,
       // 📣 首頁公告 — 各語言版本（空字串 = 不顯示）
@@ -61,6 +65,12 @@ class ConfigService {
 
   /// 🛡️ 免費用戶每日掃描次數上限（可從 Firebase 後台遠端調整）
   int get freeDailyLimit => _remoteConfig.getInt('free_daily_limit');
+
+  /// 🎁 新用戶免費試用天數（首次開啟 App 後 N 天內無限掃描）
+  int get trialDays => _remoteConfig.getInt('trial_days');
+
+  /// 🎬 Rewarded Ad 開關
+  bool get rewardedAdEnabled => _remoteConfig.getBool('rewarded_ad_enabled');
 
   /// 🔔 全局廣告開關
   bool get adsEnabled => _remoteConfig.getBool('ads_enabled');

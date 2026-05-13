@@ -156,7 +156,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get paywallTitle => 'トラベルパス';
 
   @override
-  String get paywallSubtitle => '無制限のAIスキャンと高度な機能';
+  String get paywallSubtitle => 'どんなレストランでも、好きなものが頼める';
 
   @override
   String get viewPrivileges => '特典を見る';
@@ -341,10 +341,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tutorialHistoryDesc => '合計金額を自動計算し、食事の記録をクラウドに保存します。';
 
   @override
-  String get paywallTitleOnboarding => 'CamMenu Proをアンロック';
+  String get paywallTitleOnboarding => '旅立つ前に、準備を';
 
   @override
-  String get paywallSubtitleOnboarding => '7日間の無料トライアルを開始';
+  String get paywallSubtitleOnboarding => '7日間無料 · いつでも解約可';
 
   @override
   String get startFreeTrial => '無料トライアルを開始';
@@ -393,6 +393,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get monthlyPass => '月間パス';
+
+  @override
+  String get annualPass => '年間パス';
 
   @override
   String get dailyPassDesc => '24時間アクセス';
@@ -457,4 +460,180 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get continueAsGuest => 'ゲストとして続ける';
+
+  @override
+  String get lifetimeAccess => '永久アクセス';
+
+  @override
+  String get lifetimeAccessDesc => '一度購入で永久に使える';
+
+  @override
+  String get scanCredits10 => '10回スキャンクレジット';
+
+  @override
+  String get scanCredits10Desc => '10回スキャン · 有効期限なし';
+
+  @override
+  String get scanCredits30 => '30回スキャンクレジット';
+
+  @override
+  String get scanCredits30Desc => '30回スキャン · 有効期限なし';
+
+  @override
+  String get annualPassDesc => '365日間無制限アクセス';
+
+  @override
+  String get subscriptionTab => 'サブスク';
+
+  @override
+  String get oneTimeTab => '買い切り';
+
+  @override
+  String get weeklySubscriptionLabel => '週間サブスク · いつでも解約';
+
+  @override
+  String get monthlySubscriptionLabel => '月額サブスク · いつでも解約';
+
+  @override
+  String get annualSubscriptionLabel => '年間サブスク · いつでも解約';
+
+  @override
+  String get oneTimeForever => '一回購入 · 有効期限なし';
+
+  @override
+  String perWeekApprox(String price) {
+    return '約 $price／週';
+  }
+
+  @override
+  String get retry => '再読み込み';
+
+  @override
+  String get loadFailedGeneric => '商品の読み込みに失敗しました';
+
+  @override
+  String get loadFailedStoreUnavailable => 'App Storeに接続できません';
+
+  @override
+  String get loadFailedStoreUnavailableHint =>
+      'デバイスがApple IDにサインインし、インターネットに接続されているか確認してください。シミュレータではXcodeでStoreKit Configurationを有効にする必要があります。';
+
+  @override
+  String get loadFailedNotReady => '商品はまだ販売されていません';
+
+  @override
+  String get loadFailedNotReadyHint =>
+      'App Store Connectで全商品が「Ready to Submit」状態になり、有料App契約が完了している必要があります。';
+
+  @override
+  String get loadFailedPartial => '一部の商品が販売されていません';
+
+  @override
+  String get loadFailedPartialHint => '以下の商品IDがApp Store Connectで見つかりません：';
+
+  @override
+  String get featureUnlimitedTitle => '撮り放題';
+
+  @override
+  String get featureUnlimitedSubtitle => 'メニュー全部を一気に';
+
+  @override
+  String get featureNoAdsTitle => '邪魔されない';
+
+  @override
+  String get featureNoAdsSubtitle => '広告が出ない';
+
+  @override
+  String get featureCurrencyTitle => '自国通貨で見る';
+
+  @override
+  String get featureCurrencySubtitle => '瞬時に換算';
+
+  @override
+  String get featureVoiceTitle => '読み方を聞く';
+
+  @override
+  String get featureVoiceSubtitle => '読めない字をタップ';
+
+  @override
+  String get watchAdForScan => '動画を見て1回スキャン';
+
+  @override
+  String get watchAdLoading => '動画を読み込み中…';
+
+  @override
+  String get watchAdReward => 'スキャン1回を獲得しました';
+
+  @override
+  String get watchAdNotReady => '動画の準備が整っていません。しばらく後にお試しください';
+
+  @override
+  String trialActiveBadge(int days) {
+    return '無料お試し中 · 残り$days日';
+  }
+
+  @override
+  String get trialEndedHint => 'お試し期間が終了しました。アップグレードで無制限スキャン';
+
+  @override
+  String get guestQuotaTitle => '今日のスキャン回数を使い切りました';
+
+  @override
+  String get guestQuotaMessage => 'ログインなしでも購入できます。プランを選ぶか、ログインで7日間無料体験';
+
+  @override
+  String get guestBuyNoSignIn => 'プランを選んで購入（ログイン不要）';
+
+  @override
+  String get guestSignInForTrial => 'ログインして7日間お試し';
+
+  @override
+  String get allergenHint => 'アレルゲン：';
+
+  @override
+  String get tip => 'チップ';
+
+  @override
+  String get tipNone => 'なし';
+
+  @override
+  String get tipCustom => 'カスタム';
+
+  @override
+  String get tipCustomDialogTitle => 'カスタムチップ %';
+
+  @override
+  String tipAmount(int percent) {
+    return 'チップ ($percent%)';
+  }
+
+  @override
+  String get grandTotal => '合計（チップ込み）';
+
+  @override
+  String get tagVegetarian => 'ベジ';
+
+  @override
+  String get tagVegan => 'ヴィーガン';
+
+  @override
+  String get tagSeafood => '魚介';
+
+  @override
+  String get tagMeat => '肉';
+
+  @override
+  String get tagSpicy => '辛い';
+
+  @override
+  String get tagDairy => '乳製品';
+
+  @override
+  String get tagGluten => 'グルテン';
+
+  @override
+  String get tagNuts => 'ナッツ';
+
+  @override
+  String get tagEgg => '卵';
 }

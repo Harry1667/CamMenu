@@ -141,18 +141,14 @@ class _ReviewScreenState extends State<ReviewScreen> {
                                           children: [
                                             Expanded(child: Text(item.originalName, style: TextStyle(color: Theme.of(context).disabledColor, fontSize: 14))),
                                             IconButton(
-                                              icon: Icon(Icons.volume_up, 
-                                                size: 20, 
-                                                color: provider.isPro ? AppColors.citrus500 : Colors.grey.withValues(alpha:0.5)
+                                              icon: const Icon(Icons.volume_up,
+                                                size: 20,
+                                                color: AppColors.citrus500,
                                               ),
                                               padding: EdgeInsets.zero,
                                               constraints: const BoxConstraints(),
                                               onPressed: () {
-                                                if (provider.isPro) {
-                                                   context.read<AppProvider>().playTts(item);
-                                                } else {
-                                                   _showUpgradeDialog(context);
-                                                }
+                                                context.read<AppProvider>().playTts(item);
                                               },
                                             ),
                                           ],
@@ -192,74 +188,37 @@ class _ReviewScreenState extends State<ReviewScreen> {
                               Builder(
                                 builder: (context) {
                                   final converted = provider.convertPrice(total, currency);
-                                  
-                                    if (converted != null) {
-                                      return Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                                        textBaseline: TextBaseline.alphabetic,
-                                        children: [
-                                          Text(
-                                            "$currency${total.toStringAsFixed(0)}", 
-                                            style: TextStyle(
-                                              fontSize: 20, 
-                                              fontWeight: FontWeight.bold, 
-                                              color: Theme.of(context).disabledColor,
-                                            )
+                                  if (converted != null) {
+                                    return Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: [
+                                        Text(
+                                          "$currency${total.toStringAsFixed(0)}",
+                                          style: TextStyle(
+                                            fontSize: 20,
+                                            fontWeight: FontWeight.bold,
+                                            color: Theme.of(context).disabledColor,
                                           ),
-                                          Padding(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                                            child: Text("=", style: TextStyle(fontSize: 20, color: Theme.of(context).disabledColor)),
-                                          ),
-                                          GestureDetector(
-                                            onTap: () {
-                                               if (!provider.isPro) _showUpgradeDialog(context);
-                                            },
-                                            child: Opacity(
-                                              opacity: provider.isPro ? 1.0 : 0.5,
-                                              child: Row(
-                                                children: [
-                                                  Text(
-                                                    provider.isPro 
-                                                      ? "${provider.targetCurrency}${converted.toStringAsFixed(0)}"
-                                                      : "${provider.targetCurrency} ???", 
-                                                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)
-                                                  ),
-                                                  if (!provider.isPro)
-                                                     const Padding(
-                                                       padding: EdgeInsets.only(left: 8.0),
-                                                       child: Icon(Icons.lock, size: 20, color: Colors.grey),
-                                                     )
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      );
-                                    } else {
-                                          return GestureDetector(
-                                            onTap: () {
-                                               if (!provider.isPro) _showUpgradeDialog(context);
-                                            },
-                                            child: Opacity(
-                                              opacity: provider.isPro ? 1.0 : 0.5,
-                                              child: Row(
-                                                children: [
-                                                  Text(
-                                                    "$currency${total.toStringAsFixed(0)}", 
-                                                    style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)
-                                                  ),
-                                                  if (!provider.isPro)
-                                                     const Padding(
-                                                       padding: EdgeInsets.only(left: 8.0),
-                                                       child: Icon(Icons.lock, size: 20, color: Colors.grey),
-                                                     )
-                                                ],
-                                              ),
-                                            ),
-                                          );
+                                        ),
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                                          child: Text("=", style: TextStyle(fontSize: 20, color: Theme.of(context).disabledColor)),
+                                        ),
+                                        Text(
+                                          "${provider.targetCurrency}${converted.toStringAsFixed(0)}",
+                                          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    );
+                                  } else {
+                                    return Text(
+                                      "$currency${total.toStringAsFixed(0)}",
+                                      style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                                    );
                                   }
-                                }
+                                },
                               ),
                             ],
                           ),
@@ -271,36 +230,32 @@ class _ReviewScreenState extends State<ReviewScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Tip', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
-                              Row(
-                                children: [0, 10, 15, 20].map((pct) {
-                                  final isSelected = _tipPercent == pct;
-                                  return Padding(
-                                    padding: const EdgeInsets.only(left: 6),
-                                    child: GestureDetector(
-                                      onTap: () => setState(() => _tipPercent = pct),
-                                      child: AnimatedContainer(
-                                        duration: const Duration(milliseconds: 150),
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                        decoration: BoxDecoration(
-                                          color: isSelected ? AppColors.citrus500 : Colors.transparent,
-                                          borderRadius: BorderRadius.circular(20),
-                                          border: Border.all(
-                                            color: isSelected ? AppColors.citrus500 : Colors.grey.withValues(alpha: 0.3),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          pct == 0 ? 'None' : '$pct%',
-                                          style: TextStyle(
-                                            color: isSelected ? Colors.white : null,
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 12,
-                                          ),
-                                        ),
+                              Text(AppLocalizations.of(context)!.tip, style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+                              Flexible(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  reverse: true,
+                                  child: Row(
+                                    children: [
+                                      ...[0, 10, 15, 20].map((pct) {
+                                        final isSelected = _tipPercent == pct;
+                                        return _tipChip(
+                                          label: pct == 0 ? AppLocalizations.of(context)!.tipNone : '$pct%',
+                                          isSelected: isSelected,
+                                          onTap: () => setState(() => _tipPercent = pct),
+                                        );
+                                      }),
+                                      // Custom tip
+                                      _tipChip(
+                                        label: ![0, 10, 15, 20].contains(_tipPercent)
+                                            ? '$_tipPercent%'
+                                            : AppLocalizations.of(context)!.tipCustom,
+                                        isSelected: ![0, 10, 15, 20].contains(_tipPercent),
+                                        onTap: () => _showCustomTipDialog(context),
                                       ),
-                                    ),
-                                  );
-                                }).toList(),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -309,7 +264,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text('Tip ($_tipPercent%)', style: TextStyle(fontSize: 13, color: Theme.of(context).disabledColor)),
+                                Text(AppLocalizations.of(context)!.tipAmount(_tipPercent), style: TextStyle(fontSize: 13, color: Theme.of(context).disabledColor)),
                                 Text('+$currency${(total * _tipPercent / 100).toStringAsFixed(0)}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
                               ],
                             ),
@@ -317,7 +272,7 @@ class _ReviewScreenState extends State<ReviewScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                const Text('Grand Total', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                Flexible(child: Text(AppLocalizations.of(context)!.grandTotal, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15), overflow: TextOverflow.ellipsis)),
                                 Text(
                                   '$currency${(total * (1 + _tipPercent / 100)).toStringAsFixed(0)}',
                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 22, color: AppColors.citrus500),
@@ -434,6 +389,73 @@ class _ReviewScreenState extends State<ReviewScreen> {
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tipChip({required String label, required bool isSelected, required VoidCallback onTap}) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.citrus500 : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppColors.citrus500 : Colors.grey.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : null,
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showCustomTipDialog(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final ctrl = TextEditingController(
+      text: ![0, 10, 15, 20].contains(_tipPercent) ? _tipPercent.toString() : '',
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(l10n.tipCustomDialogTitle),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: false),
+          decoration: const InputDecoration(
+            suffixText: '%',
+            hintText: '0–100',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () {
+              final v = int.tryParse(ctrl.text.trim());
+              if (v != null && v >= 0 && v <= 100) {
+                setState(() => _tipPercent = v);
+              }
+              Navigator.pop(ctx);
+            },
+            child: Text(l10n.save),
           ),
         ],
       ),

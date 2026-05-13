@@ -156,7 +156,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallTitle => '旅遊通行證';
 
   @override
-  String get paywallSubtitle => '無限 AI 掃描 & 進階功能';
+  String get paywallSubtitle => '走進任何餐廳，都點得到喜歡的菜';
 
   @override
   String get viewPrivileges => '查看會員權益';
@@ -341,10 +341,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tutorialHistoryDesc => '自動計算總金額，並將你的美食足跡存入雲端。';
 
   @override
-  String get paywallTitleOnboarding => '解鎖 CamMenu Pro';
+  String get paywallTitleOnboarding => '出國前，先準備好';
 
   @override
-  String get paywallSubtitleOnboarding => '開始您的 7 天免費試用';
+  String get paywallSubtitleOnboarding => '7 天免費試用 · 到期前可取消';
 
   @override
   String get startFreeTrial => '開始免費試用';
@@ -392,6 +392,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get monthlyPass => '月通行證';
+
+  @override
+  String get annualPass => '年度通行證';
 
   @override
   String get dailyPassDesc => '24小時無限使用';
@@ -445,17 +448,193 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fullMenu => '完整掃描菜單';
 
   @override
-  String get guestLoginLabel => 'Guest Login (Visitor)';
+  String get guestLoginLabel => '訪客登入（訪客模式）';
 
   @override
-  String get visitorModeTitle => 'Visitor Mode Warning';
+  String get visitorModeTitle => '訪客模式警告';
 
   @override
   String get visitorModeDesc =>
-      'Data will be stored locally on this device only.\n\n⚠️ Warning: If you delete the app, all data (favorites, history) will be lost and cannot be recovered.';
+      '資料僅會儲存在此裝置上。\n\n⚠️ 注意：若您刪除 App，所有資料（收藏、歷史紀錄）將永久遺失且無法恢復。';
 
   @override
-  String get continueAsGuest => 'Continue as Guest';
+  String get continueAsGuest => '以訪客身分繼續';
+
+  @override
+  String get lifetimeAccess => '永久通行證';
+
+  @override
+  String get lifetimeAccessDesc => '一次付清，永久使用';
+
+  @override
+  String get scanCredits10 => '10 次掃描點數';
+
+  @override
+  String get scanCredits10Desc => '10 次掃描 · 永不過期';
+
+  @override
+  String get scanCredits30 => '30 次掃描點數';
+
+  @override
+  String get scanCredits30Desc => '30 次掃描 · 永不過期';
+
+  @override
+  String get annualPassDesc => '365 天無限使用';
+
+  @override
+  String get subscriptionTab => '訂閱方案';
+
+  @override
+  String get oneTimeTab => '單次購買';
+
+  @override
+  String get weeklySubscriptionLabel => '週訂閱 · 隨時取消';
+
+  @override
+  String get monthlySubscriptionLabel => '月訂閱 · 隨時取消';
+
+  @override
+  String get annualSubscriptionLabel => '年訂閱 · 隨時取消';
+
+  @override
+  String get oneTimeForever => '一次付清 · 永不過期';
+
+  @override
+  String perWeekApprox(String price) {
+    return '約 $price／週';
+  }
+
+  @override
+  String get retry => '重新載入';
+
+  @override
+  String get loadFailedGeneric => '商品載入失敗';
+
+  @override
+  String get loadFailedStoreUnavailable => '無法連線到 App Store';
+
+  @override
+  String get loadFailedStoreUnavailableHint =>
+      '請確認裝置已登入 Apple ID 並可連網。模擬器需要在 Xcode 啟用 StoreKit Configuration。';
+
+  @override
+  String get loadFailedNotReady => '商品尚未上架';
+
+  @override
+  String get loadFailedNotReadyHint =>
+      'App Store Connect 中所有商品需「Ready to Submit」狀態，並完成稅務／銀行協議。';
+
+  @override
+  String get loadFailedPartial => '部分商品未上架';
+
+  @override
+  String get loadFailedPartialHint => '以下商品 ID 在 App Store Connect 找不到：';
+
+  @override
+  String get featureUnlimitedTitle => '拍到爽';
+
+  @override
+  String get featureUnlimitedSubtitle => '整桌菜單一次掃完';
+
+  @override
+  String get featureNoAdsTitle => '看菜不打擾';
+
+  @override
+  String get featureNoAdsSubtitle => '沒有廣告插隊';
+
+  @override
+  String get featureCurrencyTitle => '直接看本國價';
+
+  @override
+  String get featureCurrencySubtitle => '一秒換算當地幣';
+
+  @override
+  String get featureVoiceTitle => '聽菜名怎麼唸';
+
+  @override
+  String get featureVoiceSubtitle => '不會唸的字按一下';
+
+  @override
+  String get watchAdForScan => '看影片換 1 次掃描';
+
+  @override
+  String get watchAdLoading => '影片載入中…';
+
+  @override
+  String get watchAdReward => '已獲得 1 次掃描機會';
+
+  @override
+  String get watchAdNotReady => '影片還沒準備好，稍後再試';
+
+  @override
+  String trialActiveBadge(int days) {
+    return '免費試用中 · 剩 $days 天';
+  }
+
+  @override
+  String get trialEndedHint => '試用已結束，升級通行證即可無限掃描';
+
+  @override
+  String get guestQuotaTitle => '今日掃描額度已用完';
+
+  @override
+  String get guestQuotaMessage => '不用登入也能買，挑一個方案立刻用，或登入解鎖 7 天免費試用';
+
+  @override
+  String get guestBuyNoSignIn => '選方案購買（不用登入）';
+
+  @override
+  String get guestSignInForTrial => '登入解鎖 7 天試用';
+
+  @override
+  String get allergenHint => '過敏原提示：';
+
+  @override
+  String get tip => '小費';
+
+  @override
+  String get tipNone => '不加';
+
+  @override
+  String get tipCustom => '自訂';
+
+  @override
+  String get tipCustomDialogTitle => '自訂小費 %';
+
+  @override
+  String tipAmount(int percent) {
+    return '小費 ($percent%)';
+  }
+
+  @override
+  String get grandTotal => '含小費總計';
+
+  @override
+  String get tagVegetarian => '素';
+
+  @override
+  String get tagVegan => '純素';
+
+  @override
+  String get tagSeafood => '海鮮';
+
+  @override
+  String get tagMeat => '肉類';
+
+  @override
+  String get tagSpicy => '辣';
+
+  @override
+  String get tagDairy => '乳製品';
+
+  @override
+  String get tagGluten => '麩質';
+
+  @override
+  String get tagNuts => '堅果';
+
+  @override
+  String get tagEgg => '蛋';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -610,7 +789,7 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get paywallTitle => '旅游通行证';
 
   @override
-  String get paywallSubtitle => '无限 AI 扫描 & 进阶功能';
+  String get paywallSubtitle => '走进任何餐厅，都点得到喜欢的菜';
 
   @override
   String get viewPrivileges => '查看会员权益';
@@ -795,10 +974,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   String get tutorialHistoryDesc => '自动计算总金额，并将你的美食足迹存入云端。';
 
   @override
-  String get paywallTitleOnboarding => '解锁 CamMenu Pro';
+  String get paywallTitleOnboarding => '出国前，先准备好';
 
   @override
-  String get paywallSubtitleOnboarding => '开始您的 7 天免费试用';
+  String get paywallSubtitleOnboarding => '7 天免费试用 · 到期前可取消';
 
   @override
   String get startFreeTrial => '开始免费试用';
@@ -846,6 +1025,9 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get monthlyPass => '月通行证';
+
+  @override
+  String get annualPass => '年度通行证';
 
   @override
   String get dailyPassDesc => '24小时无限使用';
@@ -910,6 +1092,182 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get continueAsGuest => '以访客身份继续';
+
+  @override
+  String get lifetimeAccess => '永久通行证';
+
+  @override
+  String get lifetimeAccessDesc => '一次付清，永久使用';
+
+  @override
+  String get scanCredits10 => '10 次扫描点数';
+
+  @override
+  String get scanCredits10Desc => '10 次扫描 · 永不过期';
+
+  @override
+  String get scanCredits30 => '30 次扫描点数';
+
+  @override
+  String get scanCredits30Desc => '30 次扫描 · 永不过期';
+
+  @override
+  String get annualPassDesc => '365 天无限使用';
+
+  @override
+  String get subscriptionTab => '订阅方案';
+
+  @override
+  String get oneTimeTab => '单次购买';
+
+  @override
+  String get weeklySubscriptionLabel => '周订阅 · 随时取消';
+
+  @override
+  String get monthlySubscriptionLabel => '月订阅 · 随时取消';
+
+  @override
+  String get annualSubscriptionLabel => '年订阅 · 随时取消';
+
+  @override
+  String get oneTimeForever => '一次付清 · 永不过期';
+
+  @override
+  String perWeekApprox(String price) {
+    return '约 $price／周';
+  }
+
+  @override
+  String get retry => '重新加载';
+
+  @override
+  String get loadFailedGeneric => '商品加载失败';
+
+  @override
+  String get loadFailedStoreUnavailable => '无法连接到 App Store';
+
+  @override
+  String get loadFailedStoreUnavailableHint =>
+      '请确认设备已登录 Apple ID 并可连网。模拟器需要在 Xcode 启用 StoreKit Configuration。';
+
+  @override
+  String get loadFailedNotReady => '商品尚未上架';
+
+  @override
+  String get loadFailedNotReadyHint =>
+      'App Store Connect 中所有商品需「Ready to Submit」状态，并完成税务／银行协议。';
+
+  @override
+  String get loadFailedPartial => '部分商品未上架';
+
+  @override
+  String get loadFailedPartialHint => '以下商品 ID 在 App Store Connect 找不到：';
+
+  @override
+  String get featureUnlimitedTitle => '拍到爽';
+
+  @override
+  String get featureUnlimitedSubtitle => '整桌菜单一次扫完';
+
+  @override
+  String get featureNoAdsTitle => '看菜不打扰';
+
+  @override
+  String get featureNoAdsSubtitle => '没有广告插队';
+
+  @override
+  String get featureCurrencyTitle => '直接看本国价';
+
+  @override
+  String get featureCurrencySubtitle => '一秒换算当地币';
+
+  @override
+  String get featureVoiceTitle => '听菜名怎么念';
+
+  @override
+  String get featureVoiceSubtitle => '不会念的字按一下';
+
+  @override
+  String get watchAdForScan => '看视频换 1 次扫描';
+
+  @override
+  String get watchAdLoading => '视频加载中…';
+
+  @override
+  String get watchAdReward => '已获得 1 次扫描机会';
+
+  @override
+  String get watchAdNotReady => '视频还没准备好，稍后再试';
+
+  @override
+  String trialActiveBadge(int days) {
+    return '免费试用中 · 剩 $days 天';
+  }
+
+  @override
+  String get trialEndedHint => '试用已结束，升级通行证即可无限扫描';
+
+  @override
+  String get guestQuotaTitle => '今日扫描额度已用完';
+
+  @override
+  String get guestQuotaMessage => '不用登录也能买，挑一个方案立刻用，或登录解锁 7 天免费试用';
+
+  @override
+  String get guestBuyNoSignIn => '选方案购买（不用登录）';
+
+  @override
+  String get guestSignInForTrial => '登录解锁 7 天试用';
+
+  @override
+  String get allergenHint => '过敏原提示：';
+
+  @override
+  String get tip => '小费';
+
+  @override
+  String get tipNone => '不加';
+
+  @override
+  String get tipCustom => '自定义';
+
+  @override
+  String get tipCustomDialogTitle => '自定义小费 %';
+
+  @override
+  String tipAmount(int percent) {
+    return '小费 ($percent%)';
+  }
+
+  @override
+  String get grandTotal => '含小费总计';
+
+  @override
+  String get tagVegetarian => '素';
+
+  @override
+  String get tagVegan => '纯素';
+
+  @override
+  String get tagSeafood => '海鲜';
+
+  @override
+  String get tagMeat => '肉类';
+
+  @override
+  String get tagSpicy => '辣';
+
+  @override
+  String get tagDairy => '乳制品';
+
+  @override
+  String get tagGluten => '麸质';
+
+  @override
+  String get tagNuts => '坚果';
+
+  @override
+  String get tagEgg => '蛋';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1064,7 +1422,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get paywallTitle => '旅遊通行證';
 
   @override
-  String get paywallSubtitle => '無限 AI 掃描 & 進階功能';
+  String get paywallSubtitle => '走進任何餐廳，都點得到喜歡的菜';
 
   @override
   String get viewPrivileges => '查看會員權益';
@@ -1249,10 +1607,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tutorialHistoryDesc => '自動計算總金額，並將你的美食足跡存入雲端。';
 
   @override
-  String get paywallTitleOnboarding => '解鎖 CamMenu Pro';
+  String get paywallTitleOnboarding => '出國前，先準備好';
 
   @override
-  String get paywallSubtitleOnboarding => '開始您的 7 天免費試用';
+  String get paywallSubtitleOnboarding => '7 天免費試用 · 到期前可取消';
 
   @override
   String get startFreeTrial => '開始免費試用';
@@ -1300,6 +1658,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get monthlyPass => '月通行證';
+
+  @override
+  String get annualPass => '年度通行證';
 
   @override
   String get dailyPassDesc => '24小時無限使用';
@@ -1364,4 +1725,180 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get continueAsGuest => '以訪客身分繼續';
+
+  @override
+  String get lifetimeAccess => '永久通行證';
+
+  @override
+  String get lifetimeAccessDesc => '一次付清，永久使用';
+
+  @override
+  String get scanCredits10 => '10 次掃描點數';
+
+  @override
+  String get scanCredits10Desc => '10 次掃描 · 永不過期';
+
+  @override
+  String get scanCredits30 => '30 次掃描點數';
+
+  @override
+  String get scanCredits30Desc => '30 次掃描 · 永不過期';
+
+  @override
+  String get annualPassDesc => '365 天無限使用';
+
+  @override
+  String get subscriptionTab => '訂閱方案';
+
+  @override
+  String get oneTimeTab => '單次購買';
+
+  @override
+  String get weeklySubscriptionLabel => '週訂閱 · 隨時取消';
+
+  @override
+  String get monthlySubscriptionLabel => '月訂閱 · 隨時取消';
+
+  @override
+  String get annualSubscriptionLabel => '年訂閱 · 隨時取消';
+
+  @override
+  String get oneTimeForever => '一次付清 · 永不過期';
+
+  @override
+  String perWeekApprox(String price) {
+    return '約 $price／週';
+  }
+
+  @override
+  String get retry => '重新載入';
+
+  @override
+  String get loadFailedGeneric => '商品載入失敗';
+
+  @override
+  String get loadFailedStoreUnavailable => '無法連線到 App Store';
+
+  @override
+  String get loadFailedStoreUnavailableHint =>
+      '請確認裝置已登入 Apple ID 並可連網。模擬器需要在 Xcode 啟用 StoreKit Configuration。';
+
+  @override
+  String get loadFailedNotReady => '商品尚未上架';
+
+  @override
+  String get loadFailedNotReadyHint =>
+      'App Store Connect 中所有商品需「Ready to Submit」狀態，並完成稅務／銀行協議。';
+
+  @override
+  String get loadFailedPartial => '部分商品未上架';
+
+  @override
+  String get loadFailedPartialHint => '以下商品 ID 在 App Store Connect 找不到：';
+
+  @override
+  String get featureUnlimitedTitle => '拍到爽';
+
+  @override
+  String get featureUnlimitedSubtitle => '整桌菜單一次掃完';
+
+  @override
+  String get featureNoAdsTitle => '看菜不打擾';
+
+  @override
+  String get featureNoAdsSubtitle => '沒有廣告插隊';
+
+  @override
+  String get featureCurrencyTitle => '直接看本國價';
+
+  @override
+  String get featureCurrencySubtitle => '一秒換算當地幣';
+
+  @override
+  String get featureVoiceTitle => '聽菜名怎麼唸';
+
+  @override
+  String get featureVoiceSubtitle => '不會唸的字按一下';
+
+  @override
+  String get watchAdForScan => '看影片換 1 次掃描';
+
+  @override
+  String get watchAdLoading => '影片載入中…';
+
+  @override
+  String get watchAdReward => '已獲得 1 次掃描機會';
+
+  @override
+  String get watchAdNotReady => '影片還沒準備好，稍後再試';
+
+  @override
+  String trialActiveBadge(int days) {
+    return '免費試用中 · 剩 $days 天';
+  }
+
+  @override
+  String get trialEndedHint => '試用已結束，升級通行證即可無限掃描';
+
+  @override
+  String get guestQuotaTitle => '今日掃描額度已用完';
+
+  @override
+  String get guestQuotaMessage => '不用登入也能買，挑一個方案立刻用，或登入解鎖 7 天免費試用';
+
+  @override
+  String get guestBuyNoSignIn => '選方案購買（不用登入）';
+
+  @override
+  String get guestSignInForTrial => '登入解鎖 7 天試用';
+
+  @override
+  String get allergenHint => '過敏原提示：';
+
+  @override
+  String get tip => '小費';
+
+  @override
+  String get tipNone => '不加';
+
+  @override
+  String get tipCustom => '自訂';
+
+  @override
+  String get tipCustomDialogTitle => '自訂小費 %';
+
+  @override
+  String tipAmount(int percent) {
+    return '小費 ($percent%)';
+  }
+
+  @override
+  String get grandTotal => '含小費總計';
+
+  @override
+  String get tagVegetarian => '素';
+
+  @override
+  String get tagVegan => '純素';
+
+  @override
+  String get tagSeafood => '海鮮';
+
+  @override
+  String get tagMeat => '肉類';
+
+  @override
+  String get tagSpicy => '辣';
+
+  @override
+  String get tagDairy => '乳製品';
+
+  @override
+  String get tagGluten => '麩質';
+
+  @override
+  String get tagNuts => '堅果';
+
+  @override
+  String get tagEgg => '蛋';
 }

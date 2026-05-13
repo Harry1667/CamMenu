@@ -80,21 +80,24 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
 
   // New Monetization State
   bool _isPro = false;
-  DateTime? _proExpirationDate; 
-  String? _subscriptionType; // [NEW] 'daily', 'weekly', 'monthly'
-  bool _showExpirationAlert = false; // [NEW] Flag to show alert on home
+  DateTime? _proExpirationDate;
+  String? _subscriptionType; // 'daily', 'weekly', 'monthly', 'annual', 'lifetime'
+  bool _showExpirationAlert = false;
   int _dailyUsage = 0;
-  Timer? _dayCheckTimer; // [NEW] Timer to check for new day
+  int _scanCredits = 0;
+  bool _isInTrial = false;
+  int _trialDaysRemaining = 0;
+  Timer? _dayCheckTimer;
 
   // --- Getters ---
   AppState get currentScreen => _currentScreen;
   List<OrderRecord> get history => _history;
   ThemeMode get themeMode => _themeMode;
-  
+
   List<MenuItem> get currentMenuItems => _currentMenuItems;
   List<String> get currentImagePaths => _currentImagePaths;
   List<Uint8List> get currentImageBytes => _currentImageBytes;
-  String? get currentScanId => _currentScanId; // [NEW]
+  String? get currentScanId => _currentScanId;
   bool get isProcessing => _isProcessing;
   bool get isViewingHistory => _isViewingHistory;
   String? get errorMessage => _errorMessage;
@@ -102,10 +105,13 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
 
   // Monetization Getters
   bool get isPro => _isPro;
-  DateTime? get proExpirationDate => _proExpirationDate; 
-  String? get subscriptionType => _subscriptionType; // [NEW]
-  bool get showExpirationAlert => _showExpirationAlert; // [NEW]
+  DateTime? get proExpirationDate => _proExpirationDate;
+  String? get subscriptionType => _subscriptionType;
+  bool get showExpirationAlert => _showExpirationAlert;
   int get dailyUsage => _dailyUsage;
+  int get scanCredits => _scanCredits;
+  bool get isInTrial => _isInTrial;
+  int get trialDaysRemaining => _trialDaysRemaining;
   /// 免費用戶每日上限 — 讀取 Remote Config，可從 Firebase 後台遠端調整
   int get dailyLimit => ConfigService().freeDailyLimit;
 
@@ -279,12 +285,10 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
 
     // Check for expiration transition (Was Pro -> Now Not Pro)
     if (wasPro && !_isPro) {
-       // Only show alert if it was Daily/Weekly. Monthly usually auto-renews or we ignore per user request.
-       // However, `_subscriptionType` might still be stored even if expired.
-       // The user requested: "月通行證不用提示"
-       if (previousType != 'monthly' && _subscriptionType != 'monthly') {
-          _showExpirationAlert = true;
-       }
+      const noAlertTypes = {'monthly', 'annual', 'lifetime'};
+      if (!noAlertTypes.contains(previousType) && !noAlertTypes.contains(_subscriptionType)) {
+        _showExpirationAlert = true;
+      }
        // Clear subscription type from storage since it's expired? 
        // It's better to keep it for history or just overwrite next time.
        // But if we want to avoid showing alert repeatedly?
@@ -297,8 +301,23 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     // We should ensure StorageService resets it.
     // Assuming StorageService handles "new day" logic internally when getting/setting.
     _dailyUsage = await _storageService.getDailyScanCount();
-    
+    _scanCredits = await _storageService.getWalletPoints();
+
+    // Trial status: only meaningful for signed-in (non-guest) free users.
+    // Guests are excluded to prevent reinstall-abuse of the trial window.
+    final trialDays = ConfigService().trialDays;
+    final isGuest = AuthService().isGuestNotifier.value;
+    final isAuthed = FirebaseAuth.instance.currentUser != null && !isGuest;
+    _isInTrial = isAuthed && !_isPro && await _storageService.isInTrialPeriod(trialDays);
+    _trialDaysRemaining = await _storageService.trialDaysRemaining(trialDays);
+
     notifyListeners();
+  }
+
+  /// Called after the user watches a rewarded ad to claim 1 bonus scan.
+  Future<void> grantBonusScanFromAd() async {
+    await _storageService.addWalletPoints(1);
+    await _refreshMonetizationStatus();
   }
   
   void dismissExpirationAlert() {
@@ -396,22 +415,27 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     await _refreshMonetizationStatus();
     bool canProceed = false;
 
+    bool usingCredits = false;
+
     if (_isPro) {
       print("[AppTrace] User is PRO. Proceeding.");
       canProceed = true;
+    } else if (_isInTrial) {
+      print("[AppTrace] User in trial period ($_trialDaysRemaining days left). Proceeding.");
+      canProceed = true;
+    } else if (_dailyUsage < dailyLimit) {
+      print("[AppTrace] Using Free Quota: $_dailyUsage / $dailyLimit");
+      canProceed = true;
+    } else if (_scanCredits > 0) {
+      print("[AppTrace] Using Scan Credit. Remaining: $_scanCredits");
+      canProceed = true;
+      usingCredits = true;
     } else {
-      // Free User Logic: Max 1 scan per day
-      if (_dailyUsage < dailyLimit) {
-         print("[AppTrace] Using Free Quota: $_dailyUsage / $dailyLimit");
-         canProceed = true;
-      } else {
-         print("[AppTrace] Daily Quota Exceeded.");
-         // 📊 埋點：唔額事件
-         AnalyticsService().logQuotaExceeded();
-         _errorMessage = "QUOTA_EXCEEDED";
-         notifyListeners();
-         return; 
-      }
+      print("[AppTrace] Daily Quota Exceeded.");
+      AnalyticsService().logQuotaExceeded();
+      _errorMessage = "QUOTA_EXCEEDED";
+      notifyListeners();
+      return;
     }
 
     if (!canProceed) return;
@@ -458,9 +482,13 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
         throw Exception("No items found in menu");
       }
       
-      // Update Quota AFTER success if free user
-      if (!_isPro) {
-         await _storageService.incrementDailyScanCount();
+      // Update Quota AFTER success if free user (skip during trial — they're unlimited)
+      if (!_isPro && !_isInTrial) {
+         if (usingCredits) {
+           await _storageService.consumeWalletPoint();
+         } else {
+           await _storageService.incrementDailyScanCount();
+         }
          await _refreshMonetizationStatus();
          
          // [NEW] Sync Usage to Cloud

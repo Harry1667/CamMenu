@@ -1,19 +1,25 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../services/purchase_service.dart';
-import '../services/analytics_service.dart'; // 📊
+import '../services/analytics_service.dart';
 import '../providers/app_provider.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../config/app_theme.dart'; // [NEW]
+import '../config/app_theme.dart';
+
+enum PaywallTab { subscription, oneTime }
 
 class PaywallScreen extends StatefulWidget {
   final bool isFromOnboarding;
+  final PaywallTab initialTab;
 
-  const PaywallScreen({super.key, this.isFromOnboarding = false});
+  const PaywallScreen({
+    super.key,
+    this.isFromOnboarding = false,
+    this.initialTab = PaywallTab.subscription,
+  });
 
   @override
   State<PaywallScreen> createState() => _PaywallScreenState();
@@ -23,35 +29,64 @@ class _PaywallScreenState extends State<PaywallScreen> {
   final PurchaseService _purchaseService = PurchaseService();
   bool _isLoading = true;
   List<ProductDetails> _products = [];
+  late PaywallTab _tab = widget.initialTab;
+  String? _selectedId;
+  bool _loadFailed = false;
 
   @override
   void initState() {
     super.initState();
     _loadOfferings();
-    // 📊 頁面追蹤
     AnalyticsService().logScreen('PaywallScreen');
-    // 📊 埋點：Paywall 頁面被顯示
     AnalyticsService().logPaywallViewed(
       source: widget.isFromOnboarding ? 'onboarding' : 'quota_exceeded_or_manual',
     );
   }
 
   Future<void> _loadOfferings() async {
-    setState(() => _isLoading = true);
+    setState(() {
+      _isLoading = true;
+      _loadFailed = false;
+    });
     try {
       await _purchaseService.init();
       final products = await _purchaseService.getProducts();
-
+      if (!mounted) return;
+      setState(() {
+        _products = products;
+        _isLoading = false;
+        _loadFailed = products.isEmpty;
+        // Pick the default selection from what's actually available.
+        _selectedId = _pickDefaultSelection(products);
+      });
+    } catch (e) {
+      debugPrint('Error loading offerings: $e');
       if (mounted) {
         setState(() {
-          _products = products;
           _isLoading = false;
+          _loadFailed = true;
         });
       }
-    } catch (e) {
-      print("Error loading offerings: $e");
-      if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  String? _pickDefaultSelection(List<ProductDetails> products) {
+    if (products.isEmpty) return null;
+    final ids = products.map((p) => p.id).toSet();
+    final preferred = _tab == PaywallTab.oneTime
+        ? [
+            PurchaseService.lifetimeId,
+            PurchaseService.scanCredits30Id,
+            PurchaseService.scanCredits10Id,
+            PurchaseService.dailyPassId,
+          ]
+        : widget.isFromOnboarding
+            ? [PurchaseService.weeklyPassId, PurchaseService.annualPassId]
+            : [PurchaseService.annualPassId, PurchaseService.monthlyPassId];
+    for (final id in preferred) {
+      if (ids.contains(id)) return id;
+    }
+    return products.first.id;
   }
 
   Future<void> _restore() async {
@@ -65,7 +100,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         );
       }
     } catch (e) {
-      print("Restore error: $e");
+      debugPrint('Restore error: $e');
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -75,280 +110,886 @@ class _PaywallScreenState extends State<PaywallScreen> {
     setState(() => _isLoading = true);
     final l10n = AppLocalizations.of(context)!;
 
-    // 📊 埋點：用戶點擊購買按鈕
     final planId = _resolvePlanId(product.id);
     AnalyticsService().logPurchaseTapped(planId: planId);
 
     _purchaseService.onPurchaseCompleted = () {
-       if (mounted) {
-         setState(() => _isLoading = false);
-         Navigator.pop(context);
-         ScaffoldMessenger.of(context).showSnackBar(
-           SnackBar(content: Text(l10n.welcomePro)),
-         );
-         context.read<AppProvider>().refreshProStatus();
-       }
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.welcomePro)),
+      );
+      context.read<AppProvider>().refreshProStatus();
     };
 
     try {
-      await _purchaseService.buyNonConsumable(product);
+      final isConsumable = product.id == PurchaseService.scanCredits10Id ||
+          product.id == PurchaseService.scanCredits30Id;
+      if (isConsumable) {
+        await _purchaseService.buyConsumable(product);
+      } else {
+        await _purchaseService.buyNonConsumable(product);
+      }
     } catch (e) {
-      print("Purchase failed start: $e");
+      debugPrint('Purchase failed start: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  /// 將 product ID 轉換為可讀的方案名稱
   String _resolvePlanId(String productId) {
     if (productId == PurchaseService.dailyPassId) return 'daily';
     if (productId == PurchaseService.weeklyPassId) return 'weekly';
     if (productId == PurchaseService.monthlyPassId) return 'monthly';
+    if (productId == PurchaseService.annualPassId) return 'annual';
+    if (productId == PurchaseService.lifetimeId) return 'lifetime';
+    if (productId == PurchaseService.scanCredits10Id) return 'credits_10';
+    if (productId == PurchaseService.scanCredits30Id) return 'credits_30';
     return productId;
+  }
+
+  ProductDetails? _find(String id) {
+    try {
+      return _products.firstWhere((p) => p.id == id);
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isPro = context.watch<AppProvider>().isPro;
-    ProductDetails? daily;
-    ProductDetails? weekly;
-    ProductDetails? monthly;
 
-    try {
-      daily = _products.firstWhere((p) => p.id == PurchaseService.dailyPassId);
-    } catch (_) {}
+    final annual = _find(PurchaseService.annualPassId);
+    final monthly = _find(PurchaseService.monthlyPassId);
+    final weekly = _find(PurchaseService.weeklyPassId);
+    final daily = _find(PurchaseService.dailyPassId);
+    final lifetime = _find(PurchaseService.lifetimeId);
+    final credits10 = _find(PurchaseService.scanCredits10Id);
+    final credits30 = _find(PurchaseService.scanCredits30Id);
 
-    try {
-      weekly = _products.firstWhere((p) => p.id == PurchaseService.weeklyPassId);
-    } catch (_) {}
-
-    try {
-      monthly = _products.firstWhere((p) => p.id == PurchaseService.monthlyPassId);
-    } catch (_) {}
+    final selected = _selectedId == null ? null : _find(_selectedId!);
 
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFF0A0A12),
       body: Stack(
         children: [
-          // Background Image / Gradient
+          // Layered background: radial glow + subtle vignette.
           Positioned.fill(
             child: Container(
               decoration: const BoxDecoration(
-                image: DecorationImage(
-                  image: AssetImage('assets/images/paywall_bg.jpg'), // Placeholder if you have one, else gradient
-                  fit: BoxFit.cover,
-                  opacity: 0.4,
+                gradient: RadialGradient(
+                  center: Alignment(0, -0.7),
+                  radius: 1.3,
+                  colors: [Color(0xFF2A1E08), Color(0xFF0A0A12)],
                 ),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [AppColors.darkBackground, AppColors.darkSurface],
-                ),
-              ),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                child: Container(color: Colors.black.withOpacity(0.3)),
               ),
             ),
           ),
-          
+          Positioned(
+            top: -100,
+            right: -80,
+            child: _buildBlurredOrb(220, AppColors.brandPrimary.withOpacity(0.22)),
+          ),
+          Positioned(
+            top: 120,
+            left: -100,
+            child: _buildBlurredOrb(180, AppColors.brandAccent.withOpacity(0.14)),
+          ),
+
           SafeArea(
-            child: _isLoading 
-              ? const Center(child: CircularProgressIndicator(color: AppColors.brandPrimary))
-              : Column(
-                  children: [
-                    // Navbar
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                           IconButton(
-                             icon: const Icon(Icons.close, color: Colors.white70, size: 28),
-                             onPressed: () => Navigator.pop(context),
-                           ),
-                           TextButton(
-                             onPressed: _restore,
-                             child: Text(l10n.restorePurchases, style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                           ),
-                        ],
-                      ),
-                    ),
-
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            const SizedBox(height: 10),
-                            // Title & Icon
-                            const Icon(Icons.flight_takeoff, color: AppColors.brandPrimary, size: 48)
-                                .animate().scale(duration: 600.ms, curve: Curves.elasticOut),
-                            const SizedBox(height: 16),
-                            Text(
-                              widget.isFromOnboarding ? l10n.paywallTitleOnboarding : l10n.paywallTitle, // Different title
-                              style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -0.5),
-                              textAlign: TextAlign.center,
-                            ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.2, end: 0),
-                            const SizedBox(height: 8),
-                            Text(
-                              widget.isFromOnboarding ? l10n.paywallSubtitleOnboarding : l10n.paywallSubtitle, // Different subtitle
-                              style: const TextStyle(color: Colors.white70, fontSize: 16),
-                              textAlign: TextAlign.center,
-                            ).animate().fadeIn(delay: 300.ms),
-                            
-                            const SizedBox(height: 40),
-
-                            // Cards Area
-                            widget.isFromOnboarding 
-                            ? Column(
-                                children: [
-                                  // In Onboarding mode, Weekly is Hero (Free Trial)
-                                  _buildHeroCard(weekly, l10n.weeklyPass, l10n.freeTrialBadge, l10n.cancelAnytime(weekly?.price ?? "--"), isRecommended: true)
-                                      .animate().fadeIn(delay: 400.ms).slideX(begin: 0.2, end: 0),
-                                  const SizedBox(height: 16),
-                                  
-                                  // Others are small
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildSmallCard(daily, l10n.dailyPass, l10n.dailyPassDesc, null)
-                                            .animate().fadeIn(delay: 500.ms).slideX(begin: -0.2, end: 0),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: _buildSmallCard(monthly, l10n.monthlyPass, l10n.monthlyPassDesc, l10n.saveBig)
-                                            .animate().fadeIn(delay: 600.ms).slideX(begin: 0.2, end: 0),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ) 
-                            : Column(
-                                children: [
-                                  // Standard Mode: Monthly is Hero
-                                  _buildHeroCard(monthly, l10n.monthlyPass, l10n.bestValue, l10n.monthlyPassProDesc, isRecommended: true)
-                                      .animate().fadeIn(delay: 400.ms).slideX(begin: 0.2, end: 0),
-                                  const SizedBox(height: 16),
-                                  
-                                  // Daily & Weekly Grid
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildSmallCard(daily, l10n.dailyPass, l10n.dailyPassDesc, null)
-                                            .animate().fadeIn(delay: 500.ms).slideX(begin: -0.2, end: 0),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: _buildSmallCard(weekly, l10n.weeklyPass, l10n.weeklyPassDesc, l10n.popular)
-                                            .animate().fadeIn(delay: 600.ms).slideX(begin: 0.2, end: 0),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-
-                            const SizedBox(height: 40),
-
-                            // Comparison Table
-                            _buildComparisonTable(l10n)
-                                .animate().fadeIn(delay: 700.ms).slideY(begin: 0.2, end: 0),
-
-                            const SizedBox(height: 30),
-                            
-                            // CTA Button
-                            SizedBox(
-                              width: double.infinity,
-                              height: 56,
-                              child: ElevatedButton(
-                                onPressed: () {
-                                  // Determine product to buy
-                                  // Onboarding -> Weekly (Recommended)
-                                  // Standard -> Monthly (Recommended)
-                                  final productToBuy = widget.isFromOnboarding ? weekly : monthly;
-                                  if (productToBuy != null) {
-                                    _buy(productToBuy);
-                                  } else {
-                                    print("No product found for CTA");
-                                  }
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.brandPrimary,
-                                  foregroundColor: Colors.black,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                  elevation: 4,
-                                ),
-                                child: Text(
-                                  widget.isFromOnboarding ? l10n.startFreeTrial : l10n.getImmediately,
-                                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                                ),
-                              ),
-                            ).animate().fadeIn(delay: 800.ms).slideY(begin: 0.2, end: 0),
-                            
-                            const SizedBox(height: 16),
-
-                            // Auto-renew Text
-                            Text(
-                              l10n.autoRenewable,
-                              style: const TextStyle(color: Colors.white30, fontSize: 11),
-                              textAlign: TextAlign.center,
-                            ),
-                            
-                            const SizedBox(height: 24),
-                            
-                            // Privacy & Terms Links
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                GestureDetector(
-                                  onTap: () => _launchUrl('https://ethereal-throne-212.notion.site/Privacy-Policy-CamMenu-2ce56be2c5c2805fb297e233764a7389?source=copy_link'),
-                                  child: Text(
-                                    l10n.privacyPolicy,
-                                    style: const TextStyle(color: Colors.white38, fontSize: 11, decoration: TextDecoration.underline),
-                                  ),
-                                ),
-                                const SizedBox(width: 24),
-                                GestureDetector(
-                                  onTap: () => _launchUrl('https://ethereal-throne-212.notion.site/Terms-of-Use-CamMenu-2ce56be2c5c28044b281cf4310fe59f2?pvs=74'),
-                                  child: Text(
-                                    l10n.termsOfUse,
-                                    style: const TextStyle(color: Colors.white38, fontSize: 11, decoration: TextDecoration.underline),
-                                  ),
-                                ),
+            child: _isLoading
+                ? const Center(child: CircularProgressIndicator(color: AppColors.brandPrimary))
+                : Column(
+                    children: [
+                      _buildTopBar(l10n),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _buildHero(l10n),
+                              const SizedBox(height: 24),
+                              if (_loadFailed) ...[
+                                _buildEmptyState(l10n),
+                                const SizedBox(height: 24),
+                                _buildFeatureGrid(l10n),
+                              ] else ...[
+                                _buildTabSwitcher(),
+                                const SizedBox(height: 20),
+                                if (_tab == PaywallTab.subscription)
+                                  _buildSubscriptionList(l10n, annual, monthly, weekly, daily)
+                                else
+                                  _buildOneTimeList(l10n, lifetime, credits30, credits10),
+                                const SizedBox(height: 24),
+                                _buildFeatureGrid(l10n),
                               ],
-                            ),
-
-                            const SizedBox(height: 20),
-                            
-                            if (isPro)
-                              TextButton.icon(
-                                onPressed: () async {
-                                   final Uri url = Uri.parse(
-                                     Theme.of(context).platform == TargetPlatform.iOS
-                                         ? 'https://apps.apple.com/account/subscriptions'
-                                         : 'https://play.google.com/store/account/subscriptions'
-                                   );
-                                   if (await canLaunchUrl(url)) {
-                                     await launchUrl(url);
-                                   }
-                                },
-                                icon: const Icon(Icons.settings_backup_restore_rounded, color: Colors.white70),
-                                label: Text(
-                                  l10n.manageSubscription,
-                                  style: const TextStyle(color: Colors.white70),
-                                ),
-                              ),
-                              
-                            const SizedBox(height: 40),
-                          ],
+                              const SizedBox(height: 20),
+                              if (isPro) _buildManageRow(l10n),
+                              const SizedBox(height: 8),
+                              _buildLegalRow(l10n),
+                              const SizedBox(height: 100), // space for sticky CTA
+                            ],
+                          ),
                         ),
                       ),
+                    ],
+                  ),
+          ),
+
+          // Sticky CTA at bottom (only when products loaded).
+          if (!_isLoading && !_loadFailed)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _buildStickyCta(l10n, selected),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Top bar ──────────────────────────────────────────────────────────────
+
+  Widget _buildTopBar(AppLocalizations l10n) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 26),
+            onPressed: () => Navigator.pop(context),
+          ),
+          TextButton(
+            onPressed: _restore,
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white60,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            ),
+            child: Text(
+              l10n.restorePurchases,
+              style: const TextStyle(color: Colors.white60, fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Hero ─────────────────────────────────────────────────────────────────
+
+  Widget _buildHero(AppLocalizations l10n) {
+    return Column(
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.brandPrimary, AppColors.brandAccent],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.brandPrimary.withOpacity(0.45),
+                blurRadius: 30,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: const Icon(Icons.restaurant_menu_rounded, color: Colors.black, size: 38),
+        ).animate().scale(duration: 500.ms, curve: Curves.elasticOut),
+        const SizedBox(height: 18),
+        ShaderMask(
+          shaderCallback: (bounds) => const LinearGradient(
+            colors: [Colors.white, Color(0xFFFFE082)],
+          ).createShader(bounds),
+          child: Text(
+            widget.isFromOnboarding ? l10n.paywallTitleOnboarding : l10n.paywallTitle,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 30,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.6,
+              height: 1.15,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ).animate().fadeIn(delay: 150.ms).slideY(begin: 0.2, end: 0),
+        const SizedBox(height: 8),
+        Text(
+          widget.isFromOnboarding ? l10n.paywallSubtitleOnboarding : l10n.paywallSubtitle,
+          style: const TextStyle(color: Colors.white60, fontSize: 15, height: 1.4),
+          textAlign: TextAlign.center,
+        ).animate().fadeIn(delay: 250.ms),
+      ],
+    );
+  }
+
+  // ─── Tab switcher ─────────────────────────────────────────────────────────
+
+  Widget _buildTabSwitcher() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          _buildTab(AppLocalizations.of(context)!.subscriptionTab, _tab == PaywallTab.subscription, () {
+            setState(() {
+              _tab = PaywallTab.subscription;
+              _selectedId = widget.isFromOnboarding
+                  ? PurchaseService.weeklyPassId
+                  : PurchaseService.annualPassId;
+            });
+          }),
+          _buildTab(AppLocalizations.of(context)!.oneTimeTab, _tab == PaywallTab.oneTime, () {
+            setState(() {
+              _tab = PaywallTab.oneTime;
+              _selectedId = PurchaseService.lifetimeId;
+            });
+          }),
+        ],
+      ),
+    ).animate().fadeIn(delay: 300.ms);
+  }
+
+  Widget _buildTab(String label, bool isSelected, VoidCallback onTap) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 11),
+          decoration: BoxDecoration(
+            gradient: isSelected
+                ? const LinearGradient(
+                    colors: [AppColors.brandPrimary, AppColors.brandAccent],
+                  )
+                : null,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.black : Colors.white60,
+              fontSize: 14,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Subscription list (Annual / Monthly / Weekly / Daily) ────────────────
+
+  Widget _buildSubscriptionList(
+    AppLocalizations l10n,
+    ProductDetails? annual,
+    ProductDetails? monthly,
+    ProductDetails? weekly,
+    ProductDetails? daily,
+  ) {
+    // Order: Annual (BEST) → Monthly (POPULAR) → Weekly → Daily.
+    final entries = <_PlanEntry>[
+      if (annual != null)
+        _PlanEntry(
+          product: annual,
+          title: l10n.annualPass,
+          subtitle: l10n.annualSubscriptionLabel,
+          badge: l10n.bestValue,
+          accent: true,
+          perUnitHint: _perWeekHint(l10n, annual.price, 52),
+        ),
+      if (monthly != null)
+        _PlanEntry(
+          product: monthly,
+          title: l10n.monthlyPass,
+          subtitle: l10n.monthlySubscriptionLabel,
+          badge: l10n.popular,
+          perUnitHint: _perWeekHint(l10n, monthly.price, 4.33),
+        ),
+      if (weekly != null)
+        _PlanEntry(
+          product: weekly,
+          title: l10n.weeklyPass,
+          subtitle: l10n.weeklySubscriptionLabel,
+          badge: widget.isFromOnboarding ? l10n.freeTrialBadge : null,
+        ),
+      if (daily != null)
+        _PlanEntry(
+          product: daily,
+          title: l10n.dailyPass,
+          subtitle: l10n.dailyPassDesc,
+        ),
+    ];
+
+    return Column(
+      children: [
+        for (int i = 0; i < entries.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == entries.length - 1 ? 0 : 10),
+            child: _buildPlanCard(entries[i]).animate().fadeIn(delay: (350 + i * 60).ms).slideY(begin: 0.1, end: 0),
+          ),
+      ],
+    );
+  }
+
+  // ─── One-time list (Lifetime / Credits30 / Credits10) ─────────────────────
+
+  Widget _buildOneTimeList(
+    AppLocalizations l10n,
+    ProductDetails? lifetime,
+    ProductDetails? credits30,
+    ProductDetails? credits10,
+  ) {
+    final entries = <_PlanEntry>[
+      if (lifetime != null)
+        _PlanEntry(
+          product: lifetime,
+          title: l10n.lifetimeAccess,
+          subtitle: l10n.lifetimeAccessDesc,
+          badge: l10n.bestValue,
+          accent: true,
+          icon: Icons.all_inclusive_rounded,
+        ),
+      if (credits30 != null)
+        _PlanEntry(
+          product: credits30,
+          title: l10n.scanCredits30,
+          subtitle: l10n.scanCredits30Desc,
+          badge: l10n.saveBig,
+          icon: Icons.burst_mode_rounded,
+        ),
+      if (credits10 != null)
+        _PlanEntry(
+          product: credits10,
+          title: l10n.scanCredits10,
+          subtitle: l10n.scanCredits10Desc,
+          icon: Icons.photo_camera_outlined,
+        ),
+    ];
+
+    return Column(
+      children: [
+        for (int i = 0; i < entries.length; i++)
+          Padding(
+            padding: EdgeInsets.only(bottom: i == entries.length - 1 ? 0 : 10),
+            child: _buildPlanCard(entries[i]).animate().fadeIn(delay: (350 + i * 60).ms).slideY(begin: 0.1, end: 0),
+          ),
+      ],
+    );
+  }
+
+  // ─── Plan card (selectable) ───────────────────────────────────────────────
+
+  Widget _buildPlanCard(_PlanEntry entry) {
+    final isSelected = _selectedId == entry.product.id;
+
+    final selectedDecoration = BoxDecoration(
+      gradient: LinearGradient(
+        colors: [
+          AppColors.brandPrimary.withOpacity(0.18),
+          AppColors.brandAccent.withOpacity(0.10),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.brandPrimary, width: 1.6),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.brandPrimary.withOpacity(0.20),
+          blurRadius: 20,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    );
+
+    final idleDecoration = BoxDecoration(
+      color: Colors.white.withOpacity(0.05),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Colors.white.withOpacity(entry.accent ? 0.18 : 0.08)),
+    );
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => setState(() => _selectedId = entry.product.id),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+            decoration: isSelected ? selectedDecoration : idleDecoration,
+            child: Row(
+              children: [
+                _buildRadio(isSelected),
+                const SizedBox(width: 14),
+                if (entry.icon != null) ...[
+                  Icon(entry.icon, color: AppColors.brandPrimary, size: 22),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        entry.title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          height: 1.2,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        entry.subtitle,
+                        style: const TextStyle(color: Colors.white54, fontSize: 12.5, height: 1.3),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      entry.product.price,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (entry.perUnitHint != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        entry.perUnitHint!,
+                        style: const TextStyle(color: Colors.white38, fontSize: 11),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+          if (entry.badge != null)
+            Positioned(
+              top: -9,
+              right: 16,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.brandPrimary, AppColors.brandAccent],
+                  ),
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.brandPrimary.withOpacity(0.35),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
                     ),
                   ],
                 ),
+                child: Text(
+                  entry.badge!,
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRadio(bool isSelected) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: isSelected ? AppColors.brandPrimary : Colors.white24,
+          width: 2,
+        ),
+        color: isSelected ? AppColors.brandPrimary : Colors.transparent,
+      ),
+      child: isSelected
+          ? const Icon(Icons.check_rounded, size: 14, color: Colors.black)
+          : null,
+    );
+  }
+
+  // ─── Feature grid ─────────────────────────────────────────────────────────
+
+  Widget _buildFeatureGrid(AppLocalizations l10n) {
+    final features = <_Feature>[
+      _Feature(Icons.all_inclusive_rounded, l10n.featureUnlimitedTitle, l10n.featureUnlimitedSubtitle),
+      _Feature(Icons.block_outlined, l10n.featureNoAdsTitle, l10n.featureNoAdsSubtitle),
+      _Feature(Icons.currency_exchange_rounded, l10n.featureCurrencyTitle, l10n.featureCurrencySubtitle),
+      _Feature(Icons.record_voice_over_rounded, l10n.featureVoiceTitle, l10n.featureVoiceSubtitle),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.04),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withOpacity(0.06)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l10n.whyUpgrade,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.3,
+            ),
+          ),
+          const SizedBox(height: 14),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildFeatureCell(features[0])),
+                const SizedBox(width: 10),
+                Expanded(child: _buildFeatureCell(features[1])),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _buildFeatureCell(features[2])),
+                const SizedBox(width: 10),
+                Expanded(child: _buildFeatureCell(features[3])),
+              ],
+            ),
           ),
         ],
+      ),
+    ).animate().fadeIn(delay: 500.ms);
+  }
+
+  Widget _buildFeatureCell(_Feature f) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.03),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withOpacity(0.05)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(f.icon, color: AppColors.brandPrimary, size: 20),
+          const SizedBox(height: 8),
+          Text(
+            f.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            f.subtitle,
+            style: const TextStyle(color: Colors.white54, fontSize: 11.5, height: 1.3),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Sticky CTA ───────────────────────────────────────────────────────────
+
+  Widget _buildStickyCta(AppLocalizations l10n, ProductDetails? selected) {
+    final canBuy = selected != null;
+    final isSubscription = _tab == PaywallTab.subscription;
+    final ctaLabel = widget.isFromOnboarding && isSubscription
+        ? l10n.startFreeTrial
+        : l10n.getImmediately;
+
+    return ClipRect(
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              const Color(0xFF0A0A12).withOpacity(0.0),
+              const Color(0xFF0A0A12).withOpacity(0.85),
+              const Color(0xFF0A0A12),
+            ],
+            stops: const [0.0, 0.35, 1.0],
+          ),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
+        child: SafeArea(
+          top: false,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: canBuy ? () => _buy(selected) : null,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.brandPrimary,
+                    disabledBackgroundColor: Colors.white12,
+                    foregroundColor: Colors.black,
+                    disabledForegroundColor: Colors.white38,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    elevation: 0,
+                    shadowColor: Colors.transparent,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        ctaLabel,
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                      if (canBuy) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          '· ${selected.price}',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                isSubscription ? l10n.autoRenewable : l10n.oneTimeForever,
+                style: const TextStyle(color: Colors.white38, fontSize: 11.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Empty / failure state ────────────────────────────────────────────────
+
+  Widget _buildEmptyState(AppLocalizations l10n) {
+    final notFound = _purchaseService.lastNotFoundIds;
+    final storeAvailable = _purchaseService.storeAvailable;
+    final queryError = _purchaseService.lastQueryError;
+
+    String mainMsg;
+    String hintMsg;
+    if (!storeAvailable) {
+      mainMsg = l10n.loadFailedStoreUnavailable;
+      hintMsg = l10n.loadFailedStoreUnavailableHint;
+    } else if (notFound.length == 7) {
+      mainMsg = l10n.loadFailedNotReady;
+      hintMsg = l10n.loadFailedNotReadyHint;
+    } else if (notFound.isNotEmpty) {
+      mainMsg = l10n.loadFailedPartial;
+      hintMsg = l10n.loadFailedPartialHint;
+    } else {
+      mainMsg = l10n.loadFailedGeneric;
+      hintMsg = queryError ?? '';
+    }
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.04),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white.withOpacity(0.08)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.warning.withOpacity(0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.shopping_bag_outlined, color: AppColors.warning, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  mainMsg,
+                  style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            hintMsg,
+            style: const TextStyle(color: Colors.white60, fontSize: 13, height: 1.5),
+          ),
+          if (notFound.isNotEmpty && notFound.length < 7) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.black.withOpacity(0.35),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.white.withOpacity(0.06)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final id in notFound)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        '· $id',
+                        style: const TextStyle(
+                          color: Colors.white54,
+                          fontSize: 11.5,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton.icon(
+              onPressed: _loadOfferings,
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(l10n.retry),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.brandPrimary,
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+                textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: _restore,
+              child: Text(l10n.restorePurchases,
+                  style: const TextStyle(color: Colors.white54, fontSize: 13)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Manage / Legal ───────────────────────────────────────────────────────
+
+  Widget _buildManageRow(AppLocalizations l10n) {
+    return Center(
+      child: TextButton.icon(
+        onPressed: () async {
+          final Uri url = Uri.parse('https://apps.apple.com/account/subscriptions');
+          if (await canLaunchUrl(url)) await launchUrl(url);
+        },
+        icon: const Icon(Icons.manage_accounts_outlined, color: Colors.white54, size: 18),
+        label: Text(l10n.manageSubscription, style: const TextStyle(color: Colors.white54, fontSize: 13)),
+      ),
+    );
+  }
+
+  Widget _buildLegalRow(AppLocalizations l10n) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _buildLegalLink(l10n.privacyPolicy,
+            'https://ethereal-throne-212.notion.site/Privacy-Policy-CamMenu-2ce56be2c5c2805fb297e233764a7389?source=copy_link'),
+        const SizedBox(width: 6),
+        const Text('·', style: TextStyle(color: Colors.white24)),
+        const SizedBox(width: 6),
+        _buildLegalLink(l10n.termsOfUse,
+            'https://ethereal-throne-212.notion.site/Terms-of-Use-CamMenu-2ce56be2c5c28044b281cf4310fe59f2?pvs=74'),
+      ],
+    );
+  }
+
+  Widget _buildLegalLink(String label, String url) {
+    return GestureDetector(
+      onTap: () => _launchUrl(url),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white38,
+            fontSize: 11.5,
+            decoration: TextDecoration.underline,
+            decorationColor: Colors.white24,
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ─── Decorative orb ───────────────────────────────────────────────────────
+
+  Widget _buildBlurredOrb(double size, Color color) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color, color.withOpacity(0)],
+          ),
+        ),
       ),
     );
   }
@@ -356,187 +997,49 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Future<void> _launchUrl(String urlString) async {
     final Uri url = Uri.parse(urlString);
     if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-      print('Could not launch $url');
+      debugPrint('Could not launch $url');
     }
   }
 
-  Widget _buildHeroCard(ProductDetails? product, String title, String badge, String subtitle, {bool isRecommended = false}) {
-    final price = product?.price ?? "--";
-    
-    return GestureDetector(
-      onTap: () => product != null ? _buy(product) : null,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                    colors: isRecommended 
-                    ? [AppColors.brandPrimary, AppColors.brandAccent] // Amber Gradient
-                    : [Colors.white.withOpacity(0.1), Colors.white.withOpacity(0.05)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: isRecommended ? Colors.white.withOpacity(0.5) : Colors.white10,
-                width: 1.5,
-              ),
-              boxShadow: isRecommended 
-                  ? [BoxShadow(color: AppColors.brandPrimary.withOpacity(0.3), blurRadius: 20, offset: const Offset(0, 10))] 
-                  : [],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: TextStyle(color: isRecommended ? Colors.black87 : Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: TextStyle(color: isRecommended ? Colors.black54 : Colors.white54, fontSize: 15)),
-                  ],
-                ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                     Text(price, style: TextStyle(color: isRecommended ? Colors.black : AppColors.brandPrimary, fontSize: 28, fontWeight: FontWeight.bold)),
-                     if (isRecommended)
-                       Text(AppLocalizations.of(context)!.autoRenew, style: TextStyle(color: Colors.black45, fontSize: 13, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          if (isRecommended)
-            Positioned(
-              top: -12,
-              right: 20,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.brandPrimary),
-                ),
-                child: Text(badge, style: const TextStyle(color: AppColors.brandPrimary, fontWeight: FontWeight.bold, fontSize: 13)),
-              ),
-            ),
-        ],
-      ),
-    );
+  /// Returns a "per-week" hint when we can extract a numeric price.
+  /// Falls back to null if locale formatting prevents parsing.
+  String? _perWeekHint(AppLocalizations l10n, String formattedPrice, double divisor) {
+    final numericMatch = RegExp(r'[\d.,]+').firstMatch(formattedPrice);
+    if (numericMatch == null) return null;
+    final raw = numericMatch.group(0)!.replaceAll(',', '');
+    final value = double.tryParse(raw);
+    if (value == null || value <= 0) return null;
+    final perWeek = value / divisor;
+    final currencySymbol = formattedPrice.replaceAll(RegExp(r'[\d.,\s]'), '');
+    final perWeekFormatted = perWeek >= 100
+        ? perWeek.toStringAsFixed(0)
+        : perWeek.toStringAsFixed(2);
+    return l10n.perWeekApprox('$currencySymbol$perWeekFormatted');
   }
+}
 
-  Widget _buildSmallCard(ProductDetails? product, String title, String subtitle, String? badge) {
-    final price = product?.price ?? "--";
-    final bool isHighlighted = badge != null;
+class _PlanEntry {
+  final ProductDetails product;
+  final String title;
+  final String subtitle;
+  final String? badge;
+  final String? perUnitHint;
+  final bool accent;
+  final IconData? icon;
+  const _PlanEntry({
+    required this.product,
+    required this.title,
+    required this.subtitle,
+    this.badge,
+    this.perUnitHint,
+    this.accent = false,
+    this.icon,
+  });
+}
 
-    return GestureDetector(
-      onTap: () => product != null ? _buy(product) : null,
-      child: Stack(
-         clipBehavior: Clip.none,
-         children: [
-           Container(
-             height: 140,
-             padding: const EdgeInsets.all(16),
-             decoration: BoxDecoration(
-               color: Colors.white.withOpacity(0.08),
-               borderRadius: BorderRadius.circular(24),
-               border: Border.all(color: isHighlighted ? Colors.white30 : Colors.white10),
-             ),
-             child: Column(
-               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-               crossAxisAlignment: CrossAxisAlignment.start,
-               children: [
-                 Column(
-                   crossAxisAlignment: CrossAxisAlignment.start,
-                   children: [
-                     Container(
-                       width: double.infinity, // Ensure full width
-                       child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                     ),
-                     const SizedBox(height: 4),
-                     Text(subtitle, style: const TextStyle(color: Colors.white38, fontSize: 13)),
-                   ],
-                 ),
-                 Text(price, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-               ],
-             ),
-           ),
-           if (badge != null)
-             Positioned(
-               top: -10,
-               right: 10,
-               child: Container(
-                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                 decoration: BoxDecoration(
-                   color: Colors.white24,
-                   borderRadius: BorderRadius.circular(12),
-                 ),
-                 child: Text(badge, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
-               ),
-             ),
-         ],
-      ),
-    );
-  }
-
-  Widget _buildComparisonTable(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E293B).withOpacity(0.5), // Slate-800 like
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: Colors.white10),
-      ),
-      child: Column(
-        children: [
-          Row(
-             children: [
-                Expanded(flex: 3, child: Text(l10n.features, style: const TextStyle(color: Colors.white54, fontSize: 14, fontWeight: FontWeight.bold))),
-                Expanded(flex: 2, child: Text(l10n.free, style: const TextStyle(color: Colors.white54, fontSize: 14, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-                Expanded(flex: 2, child: Text(l10n.pass, style: const TextStyle(color: AppColors.brandPrimary, fontSize: 14, fontWeight: FontWeight.bold), textAlign: TextAlign.center)),
-             ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(color: Colors.white10),
-          const SizedBox(height: 12),
-          _buildRow(l10n.dailyScans, l10n.scanLimitFree, l10n.scanLimitPro, isLast: false),
-          _buildRow(l10n.ads, l10n.adSupported, l10n.noAdsDetailed, isLast: false),
-          _buildRow(l10n.menuSaveFeature, l10n.lockedStatus, l10n.unlockedStatus, isLast: false),
-          _buildRow(l10n.currencyFeature, l10n.lockedStatus, l10n.unlockedStatus, isLast: false),
-          _buildRow(l10n.voiceFeature, l10n.lockedStatus, l10n.unlockedStatus, isLast: true),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRow(String feature, String free, String pro, {bool isLast = false}) {
-    // Determine highlight based on content comparison with "Pro" column expectations
-    // Since we pass localized strings now, we can check if it matches the "positive" keys.
-    // Or simpler: The "Pro" column usually highlights except if it says "Locked" (which it shouldn't for Pro).
-    // Let's assume the Pro column always has the "good" value.
-    final bool proHighlight = true; // In this specific table design, the third column is always the Pro/Pass column which implies the better feature status. 
-    
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 16),
-      child: Row(
-        children: [
-          Expanded(flex: 3, child: Text(feature, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500))),
-          Expanded(flex: 2, child: Text(free, style: const TextStyle(color: Colors.white38, fontSize: 15), textAlign: TextAlign.center)),
-          Expanded(flex: 2, child: 
-             proHighlight 
-               ? Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                   const Icon(Icons.check_circle, color: AppColors.brandPrimary, size: 16),
-                   const SizedBox(width: 4),
-                   Flexible(child: Text(pro, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15), overflow: TextOverflow.ellipsis,),),
-                 ])
-               : Text(pro, style: const TextStyle(color: Colors.white, fontSize: 15), textAlign: TextAlign.center)
-          ),
-        ],
-      ),
-    );
-  }
+class _Feature {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  const _Feature(this.icon, this.title, this.subtitle);
 }

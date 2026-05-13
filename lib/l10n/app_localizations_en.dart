@@ -159,7 +159,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallTitle => 'Travel Pass';
 
   @override
-  String get paywallSubtitle => 'Unlimited AI Scans & Premium Features';
+  String get paywallSubtitle =>
+      'Walk into any restaurant. Order what you actually want.';
 
   @override
   String get viewPrivileges => 'View Privileges & Features';
@@ -350,10 +351,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Auto-calculate totals & save your food journey.';
 
   @override
-  String get paywallTitleOnboarding => 'Unlock CamMenu Pro';
+  String get paywallTitleOnboarding => 'Travel ready, before you go';
 
   @override
-  String get paywallSubtitleOnboarding => 'Start your 7-Day Free Trial';
+  String get paywallSubtitleOnboarding => '7 days free · Cancel anytime';
 
   @override
   String get startFreeTrial => 'Start Free Trial';
@@ -402,6 +403,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthlyPass => 'Monthly Pass';
+
+  @override
+  String get annualPass => 'Annual Pass';
 
   @override
   String get dailyPassDesc => '24 Hours Access';
@@ -466,4 +470,182 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get continueAsGuest => 'Continue as Guest';
+
+  @override
+  String get lifetimeAccess => 'Lifetime Access';
+
+  @override
+  String get lifetimeAccessDesc => 'Pay once, use forever';
+
+  @override
+  String get scanCredits10 => '10 Scan Credits';
+
+  @override
+  String get scanCredits10Desc => '10 scans · Never expire';
+
+  @override
+  String get scanCredits30 => '30 Scan Credits';
+
+  @override
+  String get scanCredits30Desc => '30 scans · Never expire';
+
+  @override
+  String get annualPassDesc => '365 days unlimited access';
+
+  @override
+  String get subscriptionTab => 'Subscription';
+
+  @override
+  String get oneTimeTab => 'One-Time';
+
+  @override
+  String get weeklySubscriptionLabel => 'Weekly · Cancel anytime';
+
+  @override
+  String get monthlySubscriptionLabel => 'Monthly · Cancel anytime';
+
+  @override
+  String get annualSubscriptionLabel => 'Yearly · Cancel anytime';
+
+  @override
+  String get oneTimeForever => 'One-time purchase · Never expires';
+
+  @override
+  String perWeekApprox(String price) {
+    return '~$price/week';
+  }
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get loadFailedGeneric => 'Couldn\'t load products';
+
+  @override
+  String get loadFailedStoreUnavailable => 'Can\'t connect to App Store';
+
+  @override
+  String get loadFailedStoreUnavailableHint =>
+      'Make sure your device is signed in to Apple ID with internet access. Simulators need a StoreKit Configuration enabled in Xcode.';
+
+  @override
+  String get loadFailedNotReady => 'Products not yet available';
+
+  @override
+  String get loadFailedNotReadyHint =>
+      'All products must be \"Ready to Submit\" in App Store Connect with the Paid Apps Agreement signed.';
+
+  @override
+  String get loadFailedPartial => 'Some products unavailable';
+
+  @override
+  String get loadFailedPartialHint =>
+      'These product IDs weren\'t found in App Store Connect:';
+
+  @override
+  String get featureUnlimitedTitle => 'Scan it all';
+
+  @override
+  String get featureUnlimitedSubtitle => 'Whole menu in one go';
+
+  @override
+  String get featureNoAdsTitle => 'No interruptions';
+
+  @override
+  String get featureNoAdsSubtitle => 'Read in peace';
+
+  @override
+  String get featureCurrencyTitle => 'See it in your money';
+
+  @override
+  String get featureCurrencySubtitle => 'Live rates, instant';
+
+  @override
+  String get featureVoiceTitle => 'Hear it spoken';
+
+  @override
+  String get featureVoiceSubtitle => 'Tap any dish name';
+
+  @override
+  String get watchAdForScan => 'Watch a video for 1 scan';
+
+  @override
+  String get watchAdLoading => 'Loading video…';
+
+  @override
+  String get watchAdReward => 'Great! 1 bonus scan added.';
+
+  @override
+  String get watchAdNotReady => 'Ad not ready, try again in a moment.';
+
+  @override
+  String trialActiveBadge(int days) {
+    return 'Free trial · $days days left';
+  }
+
+  @override
+  String get trialEndedHint => 'Free trial ended. Upgrade for unlimited scans.';
+
+  @override
+  String get guestQuotaTitle => 'Out of scans for today';
+
+  @override
+  String get guestQuotaMessage =>
+      'No sign-in required — pick a pack or sign in to unlock 7 days free.';
+
+  @override
+  String get guestBuyNoSignIn => 'Buy a pack (no sign-in)';
+
+  @override
+  String get guestSignInForTrial => 'Sign in for 7-day trial';
+
+  @override
+  String get allergenHint => 'Allergens:';
+
+  @override
+  String get tip => 'Tip';
+
+  @override
+  String get tipNone => 'None';
+
+  @override
+  String get tipCustom => 'Custom';
+
+  @override
+  String get tipCustomDialogTitle => 'Custom tip %';
+
+  @override
+  String tipAmount(int percent) {
+    return 'Tip ($percent%)';
+  }
+
+  @override
+  String get grandTotal => 'Grand Total';
+
+  @override
+  String get tagVegetarian => 'Veg';
+
+  @override
+  String get tagVegan => 'Vegan';
+
+  @override
+  String get tagSeafood => 'Seafood';
+
+  @override
+  String get tagMeat => 'Meat';
+
+  @override
+  String get tagSpicy => 'Spicy';
+
+  @override
+  String get tagDairy => 'Dairy';
+
+  @override
+  String get tagGluten => 'Gluten';
+
+  @override
+  String get tagNuts => 'Nuts';
+
+  @override
+  String get tagEgg => 'Egg';
 }

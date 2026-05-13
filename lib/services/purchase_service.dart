@@ -12,50 +12,85 @@ class PurchaseService {
   final FirebaseAuth _auth = FirebaseAuth.instance; // [NEW]
 
   // Product IDs
-  static const String dailyPassId = 'com.gomiigo.CamMenuApp.DailyTravelpass';
-  static const String weeklyPassId = 'com.gomiigo.CamMenuApp.WeeklyTravelpass';
+  static const String dailyPassId = 'com.gomiigo.CamMenuApp.DailyPass';
+  static const String weeklyPassId = 'com.gomiigo.CamMenuApp.Weeklypass';
   static const String monthlyPassId = 'com.gomiigo.CamMenuApp.MonthlyTravelPass';
-  // Removed aiPointId as per new requirements
+  static const String annualPassId = 'com.gomiigo.CamMenuApp.AnnualPass';
+  static const String lifetimeId = 'com.gomiigo.CamMenuApp.LifetimeAccess';
+  static const String scanCredits10Id = 'com.gomiigo.CamMenuApp.ScanCredits10';
+  static const String scanCredits30Id = 'com.gomiigo.CamMenuApp.ScanCredits30';
 
   static const List<String> _productIds = [
     dailyPassId,
     weeklyPassId,
     monthlyPassId,
+    annualPassId,
+    lifetimeId,
+    scanCredits10Id,
+    scanCredits30Id,
   ];
 
-  late StreamSubscription<List<PurchaseDetails>> _subscription;
+  StreamSubscription<List<PurchaseDetails>>? _subscription;
   Function? onPurchaseCompleted; // Callback to notify provider
+
+  // Diagnostics surfaced to the paywall so we can explain "why is it empty".
+  bool storeAvailable = true;
+  List<String> lastNotFoundIds = const [];
+  String? lastQueryError;
 
   Future<void> init() async {
     final available = await _iap.isAvailable();
+    storeAvailable = available;
     if (!available) {
       print("[PurchaseService] Store not available");
       return;
     }
 
-    _subscription = _iap.purchaseStream.listen(
+    _subscription ??= _iap.purchaseStream.listen(
       (purchaseDetailsList) {
         _listenToPurchaseUpdated(purchaseDetailsList);
       },
-      onDone: () => _subscription.cancel(),
+      onDone: () => _subscription?.cancel(),
       onError: (error) {
         print("[PurchaseService] Error: $error");
       },
     );
+
+    // 自動續訂：App 啟動時向 Apple 確認訂閱狀態
+    await _iap.restorePurchases();
   }
 
   Future<List<ProductDetails>> getProducts() async {
     final available = await _iap.isAvailable();
-    if (!available) return [];
-
-    final response = await _iap.queryProductDetails(_productIds.toSet());
-    if (response.notFoundIDs.isNotEmpty) {
-      print("[PurchaseService] Products not found: ${response.notFoundIDs}");
+    storeAvailable = available;
+    if (!available) {
+      lastQueryError = 'store_unavailable';
+      lastNotFoundIds = List<String>.from(_productIds);
+      return [];
     }
-    // Sort products logically: Daily -> Weekly -> Monthly
-    var products = response.productDetails;
-    products.sort((a, b) => a.price.compareTo(b.price)); // Simple sort by price string might imply order if currency same
-    return products;
+
+    try {
+      final response = await _iap.queryProductDetails(_productIds.toSet());
+      lastNotFoundIds = response.notFoundIDs;
+      lastQueryError = response.error?.message;
+
+      if (response.notFoundIDs.isNotEmpty) {
+        print("[PurchaseService] Products not found: ${response.notFoundIDs}");
+      }
+      if (response.error != null) {
+        print("[PurchaseService] Query error: ${response.error}");
+      }
+      print("[PurchaseService] Products loaded: ${response.productDetails.map((p) => p.id).toList()}");
+
+      var products = response.productDetails;
+      products.sort((a, b) => a.price.compareTo(b.price));
+      return products;
+    } catch (e) {
+      lastQueryError = e.toString();
+      lastNotFoundIds = List<String>.from(_productIds);
+      print("[PurchaseService] queryProductDetails threw: $e");
+      return [];
+    }
   }
 
   Future<void> buyNonConsumable(ProductDetails productDetails) async {
@@ -105,75 +140,67 @@ class PurchaseService {
     final id = purchaseDetails.productID;
     final now = DateTime.now();
 
-    // Get current expiration to add time to it if it's in the future
-    DateTime currentExpiry = await _storageService.getProExpiration() ?? DateTime.now();
-    
-    // If current expiry is in the past, reset it to now so we add time from now
-    if (currentExpiry.isBefore(now)) {
-      currentExpiry = now;
-    }
-
     Duration? durationToAdd;
+    String? subType;
+    bool isCredits = false;
+    int creditsToAdd = 0;
 
     if (id == dailyPassId) {
-       // Daily Pass (24 hours) - Consumable logic allows repurchase
-       durationToAdd = const Duration(hours: 24);
-       await _storageService.saveSubscriptionType('daily');
-       print("[PurchaseService] Purchasing Daily Pass (24h)");
-
+      durationToAdd = const Duration(hours: 24);
+      subType = 'daily';
+      print("[PurchaseService] Daily Pass activated");
     } else if (id == weeklyPassId) {
-       // Weekly Pass (7 days) - Consumable logic allows repurchase
-       durationToAdd = const Duration(days: 7);
-       await _storageService.saveSubscriptionType('weekly');
-       print("[PurchaseService] Purchasing Weekly Pass (7d)");
-
+      durationToAdd = const Duration(days: 7);
+      subType = 'weekly';
+      print("[PurchaseService] Weekly Pass activated");
     } else if (id == monthlyPassId) {
-       // Monthly Pass (30 days) - Subscription
-       // For subscriptions, 'restored' usually means valid.
-       // We set 30 days from now (or rely on server validation in real app).
-       // In MVP local: Just ensure they have access for at least 30 days or align with renewal.
-       // Simple approach: Set to 30 days from NOW if restored/purchased.
-       
-       // Note: If user restores a sub that expires in 5 days, setting it to 30 days is "wrong" but acceptable for MVP without backend receipt validation.
-       // Ideally we parse transactionDate and originalTransactionDate etc. but that's complex without backend.
-       // We will set it to: now + 30 days (simulate active month)
-       durationToAdd = const Duration(days: 30);
-       await _storageService.saveSubscriptionType('monthly');
-       // Reset base for subscription to avoid infinite stacking if they spam restore?
-       // For safety in local MVP, let's just use currentExpiry logic.
-       print("[PurchaseService] Purchasing/Restoring Monthly Pass");
+      durationToAdd = const Duration(days: 30);
+      subType = 'monthly';
+      print("[PurchaseService] Monthly Pass activated");
+    } else if (id == annualPassId) {
+      durationToAdd = const Duration(days: 365);
+      subType = 'annual';
+      print("[PurchaseService] Annual Pass activated");
+    } else if (id == lifetimeId) {
+      durationToAdd = const Duration(days: 36500); // ~100 years
+      subType = 'lifetime';
+      print("[PurchaseService] Lifetime Access activated");
+    } else if (id == scanCredits10Id) {
+      isCredits = true;
+      creditsToAdd = 10;
+      print("[PurchaseService] Scan Credits +10 activated");
+    } else if (id == scanCredits30Id) {
+      isCredits = true;
+      creditsToAdd = 30;
+      print("[PurchaseService] Scan Credits +30 activated");
     }
 
-    if (durationToAdd != null) {
-      final newExpiry = currentExpiry.add(durationToAdd);
+    if (isCredits) {
+      await _storageService.addWalletPoints(creditsToAdd);
+    } else if (durationToAdd != null && subType != null) {
+      final newExpiry = now.add(durationToAdd);
       await _storageService.setProExpiration(newExpiry);
+      await _storageService.saveSubscriptionType(subType);
       print("[PurchaseService] Extended Access to $newExpiry");
 
-      // [NEW] Cloud Sync
       final user = _auth.currentUser;
       if (user != null) {
-        String? type;
-        if (id == dailyPassId) type = 'daily';
-        else if (id == weeklyPassId) type = 'weekly';
-        else if (id == monthlyPassId) type = 'monthly';
-
         await _dbService.updateUserSubscription(
-           user.uid, 
-           isPro: true, 
-           expirationDate: newExpiry, 
-           subscriptionType: type
+           user.uid,
+           isPro: true,
+           expirationDate: newExpiry,
+           subscriptionType: subType,
         );
       }
     }
-    
-    // Notify Provider to refresh UI
+
     if (onPurchaseCompleted != null) {
       onPurchaseCompleted!();
     }
   }
   
   void dispose() {
-    _subscription.cancel();
+    _subscription?.cancel();
   }
 
   /// Product ID 轉換為方案名稱
@@ -181,6 +208,10 @@ class PurchaseService {
     if (productId == dailyPassId) return 'daily';
     if (productId == weeklyPassId) return 'weekly';
     if (productId == monthlyPassId) return 'monthly';
+    if (productId == annualPassId) return 'annual';
+    if (productId == lifetimeId) return 'lifetime';
+    if (productId == scanCredits10Id) return 'credits_10';
+    if (productId == scanCredits30Id) return 'credits_30';
     return productId;
   }
 }

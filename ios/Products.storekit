@@ -1,0 +1,337 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_US",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "8C5D2A1E-CAM-MENU-LOCAL",
+  "nonRenewingSubscriptions" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "1001",
+      "localizations" : [
+        {
+          "description" : "24 小時無限掃描",
+          "displayName" : "一日通行證",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "24 小时无限扫描",
+          "displayName" : "一日通行证",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "24 hours of unlimited menu scans",
+          "displayName" : "Daily Pass",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "24時間メニュー読み放題",
+          "displayName" : "1日パス",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "com.gomiigo.CamMenuApp.DailyPass",
+      "referenceName" : "Daily Pass",
+      "type" : "NonRenewingSubscription"
+    }
+  ],
+  "products" : [
+    {
+      "displayPrice" : "39.99",
+      "familyShareable" : false,
+      "internalID" : "2001",
+      "localizations" : [
+        {
+          "description" : "一次付清，永久使用所有功能。",
+          "displayName" : "永久通行證",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "一次付清，永久使用所有功能。",
+          "displayName" : "永久通行证",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "Pay once, unlock CamMenu forever.",
+          "displayName" : "Lifetime Access",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "一度購入で、すべての機能を永久に。",
+          "displayName" : "永久アクセス",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "com.gomiigo.CamMenuApp.LifetimeAccess",
+      "referenceName" : "Lifetime Access",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "2002",
+      "localizations" : [
+        {
+          "description" : "10 次掃描點數，永不過期。適合短程出遊。",
+          "displayName" : "10 次掃描點數",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "10 次扫描点数，永不过期。适合短程出游。",
+          "displayName" : "10 次扫描点数",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "10 menu scans · Never expire · Great for short trips",
+          "displayName" : "10 Scan Credits",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "10回分のスキャン・有効期限なし・短い旅行に最適",
+          "displayName" : "10回スキャンクレジット",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "com.gomiigo.CamMenuApp.ScanCredits10",
+      "referenceName" : "Scan Credits 10",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "4.99",
+      "familyShareable" : false,
+      "internalID" : "2003",
+      "localizations" : [
+        {
+          "description" : "30 次掃描點數，永不過期。適合長途旅行。",
+          "displayName" : "30 次掃描點數",
+          "locale" : "zh_Hant"
+        },
+        {
+          "description" : "30 次扫描点数，永不过期。适合长途旅行。",
+          "displayName" : "30 次扫描点数",
+          "locale" : "zh_Hans"
+        },
+        {
+          "description" : "30 menu scans · Never expire · Best value pack",
+          "displayName" : "30 Scan Credits",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "30回分のスキャン・有効期限なし・お得なパック",
+          "displayName" : "30回スキャンクレジット",
+          "locale" : "ja"
+        }
+      ],
+      "productID" : "com.gomiigo.CamMenuApp.ScanCredits30",
+      "referenceName" : "Scan Credits 30",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_developerTeamID" : "",
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "zh_Hant",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "TWN",
+    "_storeKitErrors" : [
+      {
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "3001",
+      "localizations" : [
+
+      ],
+      "name" : "Travel Pass",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "2.99",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "3101",
+          "introductoryOffers" : [
+
+          ],
+          "localizations" : [
+            {
+              "description" : "每週無限掃描，隨時取消。",
+              "displayName" : "週通行證",
+              "locale" : "zh_Hant"
+            },
+            {
+              "description" : "每周无限扫描，随时取消。",
+              "displayName" : "周通行证",
+              "locale" : "zh_Hans"
+            },
+            {
+              "description" : "Unlimited scans every week · Cancel anytime",
+              "displayName" : "Weekly Pass",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "週ごとに無制限スキャン・いつでも解約可",
+              "displayName" : "週間パス",
+              "locale" : "ja"
+            }
+          ],
+          "productID" : "com.gomiigo.CamMenuApp.Weeklypass",
+          "recurringSubscriptionPeriod" : "P1W",
+          "referenceName" : "Weekly Pass",
+          "subscriptionGroupID" : "3001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "9.99",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "3102",
+          "introductoryOffers" : [
+
+          ],
+          "localizations" : [
+            {
+              "description" : "每月無限掃描，隨時取消。最受歡迎方案。",
+              "displayName" : "月通行證",
+              "locale" : "zh_Hant"
+            },
+            {
+              "description" : "每月无限扫描，随时取消。最受欢迎方案。",
+              "displayName" : "月通行证",
+              "locale" : "zh_Hans"
+            },
+            {
+              "description" : "Unlimited scans every month · Most popular",
+              "displayName" : "Monthly Travel Pass",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "毎月無制限スキャン・人気No.1プラン",
+              "displayName" : "月間トラベルパス",
+              "locale" : "ja"
+            }
+          ],
+          "productID" : "com.gomiigo.CamMenuApp.MonthlyTravelPass",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Monthly Travel Pass",
+          "subscriptionGroupID" : "3001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "59.99",
+          "familyShareable" : false,
+          "groupNumber" : 3,
+          "internalID" : "3103",
+          "introductoryOffers" : [
+
+          ],
+          "localizations" : [
+            {
+              "description" : "全年無限掃描，最划算的訂閱方案。",
+              "displayName" : "年度通行證",
+              "locale" : "zh_Hant"
+            },
+            {
+              "description" : "全年无限扫描，最划算的订阅方案。",
+              "displayName" : "年度通行证",
+              "locale" : "zh_Hans"
+            },
+            {
+              "description" : "Unlimited scans all year · Best value",
+              "displayName" : "Annual Pass",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "1年間無制限スキャン・一番お得",
+              "displayName" : "年間パス",
+              "locale" : "ja"
+            }
+          ],
+          "productID" : "com.gomiigo.CamMenuApp.AnnualPass",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Annual Pass",
+          "subscriptionGroupID" : "3001",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : [
+
+          ]
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 5,
+    "minor" : 0
+  }
+}

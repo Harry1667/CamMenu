@@ -304,6 +304,34 @@ class StorageService {
   static const String _dailyScanCountKey = 'daily_scan_count';
   static const String _lastScanDateKey = 'last_scan_date';
   static const String _walletPointsKey = 'wallet_points';
+  static const String _firstInstallDateKey = 'first_install_date';
+
+  /// Returns the user's first-install datetime; lazily sets it to now on first call.
+  Future<DateTime> getOrSetFirstInstallDate() async {
+    final prefs = await SharedPreferences.getInstance();
+    final stored = prefs.getInt(_firstInstallDateKey);
+    if (stored != null) {
+      return DateTime.fromMillisecondsSinceEpoch(stored);
+    }
+    final now = DateTime.now();
+    await prefs.setInt(_firstInstallDateKey, now.millisecondsSinceEpoch);
+    return now;
+  }
+
+  /// True if the user is still within their `trialDays`-day trial window.
+  Future<bool> isInTrialPeriod(int trialDays) async {
+    if (trialDays <= 0) return false;
+    final installed = await getOrSetFirstInstallDate();
+    final elapsed = DateTime.now().difference(installed).inDays;
+    return elapsed < trialDays;
+  }
+
+  /// Days remaining in trial. Negative if expired.
+  Future<int> trialDaysRemaining(int trialDays) async {
+    final installed = await getOrSetFirstInstallDate();
+    final elapsed = DateTime.now().difference(installed).inDays;
+    return trialDays - elapsed;
+  }
 
   Future<void> checkAndResetDailyQuota() async {
     final prefs = await SharedPreferences.getInstance();

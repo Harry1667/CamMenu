@@ -10,6 +10,7 @@ import 'package:cam_menu/l10n/app_localizations.dart';
 import '../services/database_service.dart';
 import 'paywall_screen.dart';
 import '../config/app_theme.dart'; // [NEW]
+import '../widgets/common/banner_ad_widget.dart';
 
 import 'package:flutter/services.dart';
 
@@ -26,8 +27,10 @@ class HistoryScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text("歷史紀錄")),
-      // StreamBuilder 會即時監聽資料庫，有新資料會自動刷新
-      body: StreamBuilder<QuerySnapshot>(
+      body: Column(
+        children: [
+          Expanded(
+            child: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid)
@@ -151,6 +154,10 @@ class HistoryScreen extends StatelessWidget {
             },
           );
         },
+      ),
+          ),
+          const SafeArea(top: false, child: BannerAdWidget()),
+        ],
       ),
     );
   }
@@ -331,7 +338,15 @@ class HistoryDetailScreen extends StatelessWidget {
                                    ),
                                    
                                    // Price
-                                   Text('$currency${item['price']}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                   Flexible(
+                                     child: Text(
+                                       '$currency${item['price']}',
+                                       style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                       textAlign: TextAlign.end,
+                                       maxLines: 1,
+                                       overflow: TextOverflow.ellipsis,
+                                     ),
+                                   ),
                                  ],
                                ),
                             );

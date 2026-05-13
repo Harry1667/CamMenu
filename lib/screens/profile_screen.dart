@@ -338,159 +338,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                // --- 1. Top Section: Avatar & Logout ---
-                Row(
-                  children: [
-                    // Avatar
-                    GestureDetector(
-                      onTap: _isUploading ? null : _updateAvatar, // We will update _updateAvatar to handle guest too
-                      child: Stack(
-                        children: [
-                          Container(
-                            width: 80, 
-                            height: 80,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Theme.of(context).dividerColor, width: 2),
-                              image: (_authService.isGuestNotifier.value && _guestAvatarPath != null)
-                                  ? DecorationImage(image: FileImage(File(_guestAvatarPath!)), fit: BoxFit.cover)
-                                  : (user?.photoURL != null 
-                                      ? DecorationImage(image: NetworkImage(user!.photoURL!), fit: BoxFit.cover)
-                                      : null),
-                            ),
-                                child: ((_authService.isGuestNotifier.value && _guestAvatarPath != null) || user?.photoURL != null) 
-                                    ? null
-                                    : Icon(Icons.person, size: 40, color: textSecondary),
-                          ),
-                          if (_isUploading)
-                             const Positioned.fill(child: CircularProgressIndicator()),
-                          
-                          // Edit Icon Badge
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).primaryColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 2),
-                              ),
-                              child: const Icon(Icons.edit, size: 12, color: Colors.white),
-                            ),
-                          )
-                        ],
-                      ),
-                    ),
-                    
-                    const SizedBox(width: 24),
-                    
-                    // Logout / Exit Button (Right side)
-                    Expanded(
-                       child: Align(
-                         alignment: Alignment.centerRight,
-                         child: OutlinedButton.icon(
-                           onPressed: () {
-                               _authService.signOut();
-                               Navigator.pop(context); // Go back home (which will update due to auth state change)
-                           },
-                           icon: Icon(AuthService().isGuestNotifier.value ? Icons.exit_to_app : Icons.logout),
-                           label: Text(AuthService().isGuestNotifier.value ? AppLocalizations.of(context)!.exitGuestMode : AppLocalizations.of(context)!.signOut), 
-                       ),
-                     ),
-                   ),
-                  ],
-                ),
-                
+                // --- 1. Glass Hero Card (avatar + identity + pass status) ---
+                _buildProfileHero(context, user, textSecondary),
                 const SizedBox(height: 24),
-
-                  // --- 2. Info Section containing Provider, Email, UID ---
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).cardColor,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
-                    ],
-                  ),
-                  child: Column(
-                    children: [
-                       // Guest vs User Info
-                       if (AuthService().isGuestNotifier.value)
-                         Column(
-                           children: [
-                             Row(
-                               children: [
-                                 const Icon(Icons.person_outline, size: 24, color: AppColors.brandPrimary), // Visitor Icon
-                                 const SizedBox(width: 12),
-                                 Expanded(
-                                   child: FutureBuilder<Map<String, String?>>(
-                                     future: StorageService().getGuestProfile(),
-                                     builder: (context, snapshot) {
-                                       return Column(
-                                         crossAxisAlignment: CrossAxisAlignment.start,
-                                         children: [
-                                           Text(
-                                             snapshot.data?['name'] ?? AppLocalizations.of(context)!.guestNameDefault,
-                                             style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                           ),
-                                            Text(
-                                              AppLocalizations.of(context)!.guestModeLabel,
-                                              style: TextStyle(fontSize: 12, color: textSecondary),
-                                            ),
-                                         ],
-                                       );
-                                     }
-                                   ),
-                                 ),
-                                 IconButton(
-                                   icon: const Icon(Icons.edit, size: 16),
-                                   onPressed: () {
-                                      _showEditGuestProfileDialog(context);
-                                   },
-                                 )
-                               ],
-                             ),
-                           ],
-                         )
-                       else
-                          // Regular User Info
-                          Row(
-                            children: [
-                               // Provider Icon logic
-                               Icon(
-                                 // Simple check for provider ID
-                                 user!.providerData.any((p) => p.providerId == 'google.com') ? Icons.g_mobiledata :
-                                 user.providerData.any((p) => p.providerId == 'apple.com') ? Icons.apple : Icons.email,
-                                 size: 24,
-                               ),
-                               const SizedBox(width: 12),
-                               Expanded(
-                                 child: Text(
-                                   user.email ?? "No Email",
-                                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                 ),
-                               ),
-                            ],
-                          ),
-                      
-                      const Divider(height: 24),
-                      // Row 2: UID (Small)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          AuthService().isGuestNotifier.value ? AppLocalizations.of(context)!.guestIdLabel : "UID: ${user?.uid}",
-                          style: TextStyle(fontSize: 10, color: textSecondary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                 const SizedBox(height: 32),
-                 const Divider(),
-                 const SizedBox(height: 16),
 
                 // --- 3. Settings Section (Migrated from Home) ---
                 Consumer<AppProvider>(
@@ -773,6 +623,268 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(width: 16),
           Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.bold))),
           trailing,
+        ],
+      ),
+    );
+  }
+
+  // ─── Glass Hero ─────────────────────────────────────────────────────────────
+
+  Widget _buildProfileHero(BuildContext context, User? user, Color textSecondary) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isGuest = _authService.isGuestNotifier.value;
+    final l10n = AppLocalizations.of(context)!;
+    final provider = context.watch<AppProvider>();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        // Faux glass: layered translucent gradient over surface color.
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.brandPrimary.withValues(alpha: isDark ? 0.18 : 0.12),
+            AppColors.brandAccent.withValues(alpha: isDark ? 0.08 : 0.05),
+            (isDark ? Colors.white : Colors.black).withValues(alpha: 0.02),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: isDark ? 0.10 : 0.6)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.brandPrimary.withValues(alpha: 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          // Top-right sign-out / exit button
+          Positioned(
+            top: -4,
+            right: -4,
+            child: IconButton(
+              tooltip: isGuest ? l10n.exitGuestMode : l10n.signOut,
+              icon: Icon(
+                isGuest ? Icons.exit_to_app_rounded : Icons.logout_rounded,
+                color: textSecondary,
+                size: 20,
+              ),
+              onPressed: () {
+                _authService.signOut();
+                Navigator.pop(context);
+              },
+            ),
+          ),
+
+          // Main column: avatar → name → pass badge
+          Column(
+            children: [
+              // Avatar with glow
+              GestureDetector(
+                onTap: _isUploading ? null : _updateAvatar,
+                child: Stack(
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.brandPrimary.withValues(alpha: 0.6), width: 2.5),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.brandPrimary.withValues(alpha: 0.35),
+                            blurRadius: 18,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                        image: (isGuest && _guestAvatarPath != null)
+                            ? DecorationImage(image: FileImage(File(_guestAvatarPath!)), fit: BoxFit.cover)
+                            : (user?.photoURL != null
+                                ? DecorationImage(image: NetworkImage(user!.photoURL!), fit: BoxFit.cover)
+                                : null),
+                        color: Theme.of(context).cardColor,
+                      ),
+                      child: ((isGuest && _guestAvatarPath != null) || user?.photoURL != null)
+                          ? null
+                          : Icon(Icons.person_rounded, size: 44, color: textSecondary),
+                    ),
+                    if (_isUploading)
+                      const Positioned.fill(child: CircularProgressIndicator()),
+                    Positioned(
+                      bottom: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppColors.brandPrimary, AppColors.brandAccent],
+                          ),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Theme.of(context).scaffoldBackgroundColor, width: 2),
+                        ),
+                        child: const Icon(Icons.edit_rounded, size: 11, color: Colors.black),
+                      ),
+                    )
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              // Name / email
+              if (isGuest)
+                FutureBuilder<Map<String, String?>>(
+                  future: StorageService().getGuestProfile(),
+                  builder: (context, snapshot) {
+                    final name = snapshot.data?['name'] ?? l10n.guestNameDefault;
+                    return Column(
+                      children: [
+                        Text(
+                          name,
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              l10n.guestModeLabel,
+                              style: TextStyle(fontSize: 12, color: textSecondary),
+                            ),
+                            const SizedBox(width: 4),
+                            GestureDetector(
+                              onTap: () => _showEditGuestProfileDialog(context),
+                              child: Icon(Icons.edit_outlined, size: 13, color: textSecondary),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                )
+              else
+                Column(
+                  children: [
+                    Text(
+                      user?.email ?? 'No Email',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          user?.providerData.any((p) => p.providerId == 'google.com') == true ? Icons.g_mobiledata :
+                          user?.providerData.any((p) => p.providerId == 'apple.com') == true ? Icons.apple : Icons.email_outlined,
+                          size: 16,
+                          color: textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          user?.providerData.any((p) => p.providerId == 'google.com') == true ? 'Google' :
+                          user?.providerData.any((p) => p.providerId == 'apple.com') == true ? 'Apple' : 'Email',
+                          style: TextStyle(fontSize: 12, color: textSecondary),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+
+              const SizedBox(height: 16),
+
+              // Pass status badge — Pro / Trial / Free
+              _buildPassBadge(context, provider, l10n),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPassBadge(BuildContext context, AppProvider provider, AppLocalizations l10n) {
+    if (provider.isPro) {
+      final expiry = provider.proExpirationDate;
+      final daysLeft = expiry == null ? 0 : expiry.difference(DateTime.now()).inDays;
+      final subtitle = provider.subscriptionType == 'lifetime'
+          ? l10n.lifetimeAccessDesc
+          : (daysLeft >= 0 ? '$daysLeft days left' : l10n.trialEndedHint);
+      return _passBadge(
+        gradient: const [AppColors.brandPrimary, AppColors.brandAccent],
+        icon: Icons.stars_rounded,
+        title: l10n.paywallTitle,
+        subtitle: subtitle,
+        textColor: Colors.black,
+      );
+    }
+    if (provider.isInTrial) {
+      return _passBadge(
+        gradient: [AppColors.brandPrimary.withValues(alpha: 0.85), AppColors.brandAccent.withValues(alpha: 0.7)],
+        icon: Icons.card_giftcard_rounded,
+        title: l10n.trialActiveBadge(provider.trialDaysRemaining.clamp(1, 999)),
+        subtitle: l10n.featureUnlimitedSubtitle,
+        textColor: Colors.black,
+      );
+    }
+    // Free
+    final remaining = (provider.dailyLimit - provider.dailyUsage).clamp(0, 999);
+    return _passBadge(
+      gradient: [Colors.white.withValues(alpha: 0.06), Colors.white.withValues(alpha: 0.02)],
+      icon: Icons.bolt_rounded,
+      title: '${l10n.free} · $remaining / ${provider.dailyLimit}',
+      subtitle: l10n.trialEndedHint,
+      textColor: Theme.of(context).textTheme.bodyLarge?.color ?? Colors.white,
+      borderColor: Colors.white.withValues(alpha: 0.12),
+    );
+  }
+
+  Widget _passBadge({
+    required List<Color> gradient,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required Color textColor,
+    Color? borderColor,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(colors: gradient),
+        borderRadius: BorderRadius.circular(14),
+        border: borderColor == null ? null : Border.all(color: borderColor),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: textColor, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(color: textColor, fontWeight: FontWeight.w800, fontSize: 14),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: TextStyle(color: textColor.withValues(alpha: 0.7), fontSize: 11.5),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

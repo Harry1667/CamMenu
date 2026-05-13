@@ -105,73 +105,6 @@ class _OrderingScreenState extends State<OrderingScreen> {
     Share.share(buf.toString(), sharePositionOrigin: origin);
   }
 
-  void _showBudgetDialog(BuildContext context) {
-    final provider = context.read<AppProvider>();
-    final ctrl = TextEditingController(
-      text: provider.budget != null ? provider.budget!.toStringAsFixed(0) : '',
-    );
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-          decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Set Budget', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: ctrl,
-                autofocus: true,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(
-                  prefixText: '${provider.currency} ',
-                  hintText: '0',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () {
-                        provider.setBudget(null);
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Clear'),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: AppColors.brandPrimary),
-                      onPressed: () {
-                        final val = double.tryParse(ctrl.text);
-                        provider.setBudget(val);
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Set', style: TextStyle(color: Colors.white)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
@@ -179,7 +112,6 @@ class _OrderingScreenState extends State<OrderingScreen> {
     final cart = provider.cart;
     final total = provider.totalAmount;
     final currency = provider.currency;
-    final budget = provider.budget;
     final bottomPad = MediaQuery.of(context).padding.bottom;
 
     // Feature 5: compute available tags + apply active filters
@@ -219,20 +151,8 @@ class _OrderingScreenState extends State<OrderingScreen> {
                     tooltip: 'Share Menu',
                     onPressed: () => _shareMenu(context),
                   ),
-                  IconButton(
-                    icon: Icon(
-                      budget != null ? Icons.wallet : Icons.wallet_outlined,
-                      color: budget != null ? AppColors.brandPrimary : null,
-                    ),
-                    tooltip: 'Budget',
-                    onPressed: () => _showBudgetDialog(context),
-                  ),
                 ],
               ),
-
-              // Budget bar
-              if (budget != null)
-                SliverToBoxAdapter(child: _BudgetBar(total: total, budget: budget)),
 
               // Feature 5: allergen / dietary filter chips
               if (availableTags.isNotEmpty)
@@ -243,13 +163,13 @@ class _OrderingScreenState extends State<OrderingScreen> {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                       children: availableTags.map((tag) {
-                        final meta = _MenuItemCard.tagMeta[tag];
-                        if (meta == null) return const SizedBox.shrink();
+                        final display = _MenuItemCard.tagDisplay(context, tag);
+                        if (display == null) return const SizedBox.shrink();
                         final isSelected = _activeTagFilters.contains(tag);
                         return Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: FilterChip(
-                            label: Text('${meta.icon} ${meta.label}', style: const TextStyle(fontSize: 12)),
+                            label: Text(display, style: const TextStyle(fontSize: 12)),
                             selected: isSelected,
                             onSelected: (v) => setState(() {
                               if (v) { _activeTagFilters.add(tag); }
@@ -434,74 +354,47 @@ class _RestaurantNameField extends StatelessWidget {
   }
 }
 
-// ── Budget progress bar ───────────────────────────────────────────────────────
-
-class _BudgetBar extends StatelessWidget {
-  final double total;
-  final double budget;
-
-  const _BudgetBar({required this.total, required this.budget});
-
-  @override
-  Widget build(BuildContext context) {
-    final ratio = (total / budget).clamp(0.0, 1.0);
-    final over = total > budget;
-    final barColor = over ? AppColors.error : (ratio > 0.8 ? AppColors.warning : AppColors.success);
-    final remaining = budget - total;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                over ? 'Over budget!' : 'Budget remaining',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: barColor),
-              ),
-              Text(
-                over
-                    ? '-${context.watch<AppProvider>().currency}${(-remaining).toStringAsFixed(0)}'
-                    : '${context.watch<AppProvider>().currency}${remaining.toStringAsFixed(0)}',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: barColor),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: ratio,
-              backgroundColor: Theme.of(context).dividerColor,
-              color: barColor,
-              minHeight: 6,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // ── Menu item card ────────────────────────────────────────────────────────────
 
 class _MenuItemCard extends StatelessWidget {
   final MenuItem item;
   const _MenuItemCard({required this.item});
 
-  static const tagMeta = {
-    'vegetarian': (icon: '🥬', label: 'Veg'),
-    'vegan':      (icon: '🌱', label: 'Vegan'),
-    'seafood':    (icon: '🐟', label: 'Seafood'),
-    'meat':       (icon: '🥩', label: 'Meat'),
-    'spicy':      (icon: '🌶️', label: 'Spicy'),
-    'dairy':      (icon: '🥛', label: 'Dairy'),
-    'gluten':     (icon: '🌾', label: 'Gluten'),
-    'nuts':       (icon: '🥜', label: 'Nuts'),
-    'egg':        (icon: '🥚', label: 'Egg'),
+  static const tagIcons = <String, String>{
+    'vegetarian': '🥬',
+    'vegan':      '🌱',
+    'seafood':    '🐟',
+    'meat':       '🥩',
+    'spicy':      '🌶️',
+    'dairy':      '🥛',
+    'gluten':     '🌾',
+    'nuts':       '🥜',
+    'egg':        '🥚',
   };
+
+  static String? tagLabel(BuildContext context, String tag) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (tag) {
+      case 'vegetarian': return l10n.tagVegetarian;
+      case 'vegan':      return l10n.tagVegan;
+      case 'seafood':    return l10n.tagSeafood;
+      case 'meat':       return l10n.tagMeat;
+      case 'spicy':      return l10n.tagSpicy;
+      case 'dairy':      return l10n.tagDairy;
+      case 'gluten':     return l10n.tagGluten;
+      case 'nuts':       return l10n.tagNuts;
+      case 'egg':        return l10n.tagEgg;
+    }
+    return null;
+  }
+
+  /// Convenience: returns `🥬 Veg` for `vegetarian` in the user's locale.
+  static String? tagDisplay(BuildContext context, String tag) {
+    final icon = tagIcons[tag];
+    final label = tagLabel(context, tag);
+    if (icon == null || label == null) return null;
+    return '$icon $label';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -543,9 +436,9 @@ class _MenuItemCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('⚠️ ', style: TextStyle(fontSize: 12)),
-                    const Text(
-                      '過敏原提示：',
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF7A5500)),
+                    Text(
+                      AppLocalizations.of(context)!.allergenHint,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF7A5500)),
                     ),
                     const SizedBox(width: 4),
                     Expanded(
@@ -553,10 +446,10 @@ class _MenuItemCard extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 2,
                         children: item.tags.map((tag) {
-                          final meta = tagMeta[tag];
-                          if (meta == null) return const SizedBox.shrink();
+                          final display = tagDisplay(context, tag);
+                          if (display == null) return const SizedBox.shrink();
                           return Text(
-                            '${meta.icon} ${meta.label}',
+                            display,
                             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF7A5500)),
                           );
                         }).toList(),
