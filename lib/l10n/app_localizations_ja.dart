@@ -636,4 +636,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tagEgg => '卵';
+
+  @override
+  String get errorNotAMenu => 'メニューではないようです。もう一度撮影してください';
+
+  @override
+  String get errorImageUnclear => '画像が不鮮明です。明るい場所で撮り直してください';
 }

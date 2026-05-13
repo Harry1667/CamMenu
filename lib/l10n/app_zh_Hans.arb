@@ -211,5 +211,7 @@
   "tagDairy": "乳制品",
   "tagGluten": "麸质",
   "tagNuts": "坚果",
-  "tagEgg": "蛋"
+  "tagEgg": "蛋",
+  "errorNotAMenu": "这张看起来不是菜单，请重新拍一张",
+  "errorImageUnclear": "AI 看不清这张照片，请在光线好的地方再拍一次"
 }

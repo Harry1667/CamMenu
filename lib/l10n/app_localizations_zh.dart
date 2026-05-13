@@ -635,6 +635,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tagEgg => '蛋';
+
+  @override
+  String get errorNotAMenu => '這張看起來不是菜單，請重新拍一張';
+
+  @override
+  String get errorImageUnclear => 'AI 看不清這張照片，請在光線好的地方再拍一次';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -1268,6 +1274,12 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get tagEgg => '蛋';
+
+  @override
+  String get errorNotAMenu => '这张看起来不是菜单，请重新拍一张';
+
+  @override
+  String get errorImageUnclear => 'AI 看不清这张照片，请在光线好的地方再拍一次';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1901,4 +1913,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get tagEgg => '蛋';
+
+  @override
+  String get errorNotAMenu => '這張看起來不是菜單，請重新拍一張';
+
+  @override
+  String get errorImageUnclear => 'AI 看不清這張照片，請在光線好的地方再拍一次';
 }

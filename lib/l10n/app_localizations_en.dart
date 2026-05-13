@@ -648,4 +648,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get tagEgg => 'Egg';
+
+  @override
+  String get errorNotAMenu =>
+      'Doesn\'t look like a menu — please retake the photo.';
+
+  @override
+  String get errorImageUnclear =>
+      'Image is too unclear — please retake with better lighting.';
 }

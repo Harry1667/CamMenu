@@ -1319,6 +1319,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Egg'**
   String get tagEgg;
+
+  /// No description provided for @errorNotAMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t look like a menu — please retake the photo.'**
+  String get errorNotAMenu;
+
+  /// No description provided for @errorImageUnclear.
+  ///
+  /// In en, this message translates to:
+  /// **'Image is too unclear — please retake with better lighting.'**
+  String get errorImageUnclear;
 }
 
 class _AppLocalizationsDelegate

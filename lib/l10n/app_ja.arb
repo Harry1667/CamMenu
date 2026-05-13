@@ -211,5 +211,7 @@
   "tagDairy": "乳製品",
   "tagGluten": "グルテン",
   "tagNuts": "ナッツ",
-  "tagEgg": "卵"
+  "tagEgg": "卵",
+  "errorNotAMenu": "メニューではないようです。もう一度撮影してください",
+  "errorImageUnclear": "画像が不鮮明です。明るい場所で撮り直してください"
 }

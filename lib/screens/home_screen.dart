@@ -116,10 +116,20 @@ class _HomeScreenState extends State<HomeScreen> {
          });
       } else {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          final isComplexError = errorMessage.contains("COMPLEX_MENU_ERROR");
-          final displayMessage = isComplexError 
-              ? AppLocalizations.of(context)!.errorComplexMenu
-              : AppLocalizations.of(context)!.processingFailed(errorMessage);
+          final l10n = AppLocalizations.of(context)!;
+          // Map stable error codes (thrown by services / app_provider) to
+          // localized user-facing messages. Anything we don't recognise
+          // falls back to `processingFailed(rawMessage)`.
+          String displayMessage;
+          if (errorMessage.contains("COMPLEX_MENU_ERROR")) {
+            displayMessage = l10n.errorComplexMenu;
+          } else if (errorMessage.contains("NOT_A_MENU")) {
+            displayMessage = l10n.errorNotAMenu;
+          } else if (errorMessage.contains("IMAGE_UNCLEAR")) {
+            displayMessage = l10n.errorImageUnclear;
+          } else {
+            displayMessage = l10n.processingFailed(errorMessage);
+          }
 
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -127,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
               backgroundColor: Theme.of(context).colorScheme.error,
               behavior: SnackBarBehavior.floating,
               action: SnackBarAction(
-                label: AppLocalizations.of(context)!.dismiss,
+                label: l10n.dismiss,
                 textColor: Colors.white,
                 onPressed: () {},
               ),
@@ -1560,10 +1570,12 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Free Status
-    final remaining = provider.dailyLimit - provider.dailyUsage;
-    final displayCount = remaining > 0 ? remaining : 0;
-    final total = provider.dailyLimit;
+    // Free Status — include wallet credits in the visible count so users
+    // see "Free 1/1" (green) immediately after watching a rewarded ad.
+    final dailyRemaining = (provider.dailyLimit - provider.dailyUsage).clamp(0, 999);
+    final credits = provider.scanCredits;
+    final displayCount = dailyRemaining + credits;
+    final total = provider.dailyLimit + credits;
 
     Color badgeColor = Colors.green;
     if (displayCount == 0) badgeColor = Colors.red;

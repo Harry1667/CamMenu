@@ -479,7 +479,7 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
       _currentMenuItems = results;
       
       if (_currentMenuItems.isEmpty) {
-        throw Exception("No items found in menu");
+        throw Exception("NOT_A_MENU");
       }
       
       // Update Quota AFTER success if free user (skip during trial — they're unlimited)

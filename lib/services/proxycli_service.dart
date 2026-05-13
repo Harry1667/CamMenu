@@ -182,13 +182,13 @@ class ProxyCLIService {
     // 1. 正常解析
     try {
       final list = jsonDecode(jsonStr) as List<dynamic>;
-      if (list.isEmpty) throw Exception('AI 未辨識到菜單項目');
+      if (list.isEmpty) throw Exception('NOT_A_MENU');
       return _mapItems(list);
     } on FormatException {
       // 2. JSON 截斷救援：找最後一個完整的 {} 物件
       debugPrint('[AI] JSON 截斷，嘗試救援部分項目...');
       final recovered = _recoverTruncated(jsonStr);
-      if (recovered.isEmpty) throw Exception('AI 回傳的 JSON 無法解析');
+      if (recovered.isEmpty) throw Exception('IMAGE_UNCLEAR');
       debugPrint('[AI] 救援成功，取得 ${recovered.length} 個項目');
       return recovered;
     }
