@@ -41,8 +41,12 @@ class ProxyCLIResult {
 
 // 圖片掃描 provider 輪換：Gemini → OpenAI → Claude
 // Gemini 掛掉自動切 OpenAI，再掛再切 Claude，全部掛才拋錯。
+//
+// 注意：gemini-2.5-flash 預設啟用 thinking mode，會吃掉 ~7000 output token
+// budget 做內部推理，導致可見 JSON 被截斷在 ~161 tokens。改用 flash-lite
+// 沒有 thinking，全部 budget 都用來寫可見輸出。
 const _scanModels = [
-  (provider: 'gemini', model: 'gemini-2.5-flash',          timeoutSec: 90),
+  (provider: 'gemini', model: 'gemini-2.5-flash-lite',     timeoutSec: 90),
   (provider: 'openai', model: 'gpt-4o-mini',               timeoutSec: 90),
   (provider: 'claude', model: 'claude-haiku-4-5-20251001', timeoutSec: 90),
 ];
