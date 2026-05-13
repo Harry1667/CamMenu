@@ -88,6 +88,9 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
   bool _isInTrial = false;
   int _trialDaysRemaining = 0;
   Timer? _dayCheckTimer;
+  StreamSubscription<User?>? _authSubscription;
+  VoidCallback? _guestListenerCallback;
+  bool _isDisposed = false;
 
   // --- Getters ---
   AppState get currentScreen => _currentScreen;
@@ -178,7 +181,8 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     }
 
     // [NEW] Listen to Auth Changes for Subscription Sync
-    FirebaseAuth.instance.authStateChanges().listen((User? user) async {
+    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((User? user) async {
+       if (_isDisposed) return;
        if (user != null) {
          print("[AppProvider] User Logged In: ${user.uid} -> Syncing Subscription...");
          // 1. Fetch from Cloud
@@ -225,14 +229,16 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
        await _refreshMonetizationStatus();
     });
     
-    // [FIX] Guest Sync Listener
-    AuthService().isGuestNotifier.addListener(() async {
+    // [FIX] Guest Sync Listener — stored so we can remove it on dispose.
+    _guestListenerCallback = () async {
+      if (_isDisposed) return;
       final isGuest = AuthService().isGuestNotifier.value;
       if (!isGuest) {
         // Guest Exited. If also not a cloud user, clear history.
         if (FirebaseAuth.instance.currentUser == null) {
            print("[AppProvider] Guest Mode Exited -> Clearing History");
            await _storageService.clearHistory();
+           if (_isDisposed) return;
            _history = [];
            notifyListeners();
         }
@@ -240,18 +246,25 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
         // Guest Entered. Load history (should be empty/new)
         print("[AppProvider] Guest Mode Entered -> Loading History");
         _history = await _storageService.getHistory();
+        if (_isDisposed) return;
         notifyListeners();
       }
       _refreshMonetizationStatus();
-    });
+    };
+    AuthService().isGuestNotifier.addListener(_guestListenerCallback!);
     
     notifyListeners();
   }
 
   @override
   void dispose() {
+    _isDisposed = true;
     WidgetsBinding.instance.removeObserver(this);
     _dayCheckTimer?.cancel();
+    _authSubscription?.cancel();
+    if (_guestListenerCallback != null) {
+      AuthService().isGuestNotifier.removeListener(_guestListenerCallback!);
+    }
     super.dispose();
   }
 
@@ -311,6 +324,7 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     _isInTrial = isAuthed && !_isPro && await _storageService.isInTrialPeriod(trialDays);
     _trialDaysRemaining = await _storageService.trialDaysRemaining(trialDays);
 
+    if (_isDisposed) return;
     notifyListeners();
   }
 

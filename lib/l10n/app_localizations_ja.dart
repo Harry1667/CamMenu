@@ -642,4 +642,22 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorImageUnclear => '画像が不鮮明です。明るい場所で撮り直してください';
+
+  @override
+  String get processingScanning => '🔍  メニューをスキャン中…';
+
+  @override
+  String get processingRecognizing => '🧠  項目を認識中…';
+
+  @override
+  String get processingTranslating => '🌐  翻訳中…';
+
+  @override
+  String get processingAlmostDone => '✨  もうすぐ完了！';
+
+  @override
+  String get fewItemsDetectedHint => '認識された項目が少ないです — 明るい場所で近づいて撮ると改善します';
+
+  @override
+  String get rescan => '再スキャン';
 }

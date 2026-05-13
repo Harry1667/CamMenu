@@ -24,12 +24,12 @@ class _ProcessingScreenState extends State<ProcessingScreen>
   late final AnimationController _rotateController;
   int _messageIndex = 0;
 
-  static const _messages = [
-    '🔍  Scanning menu...',
-    '🧠  Recognizing items...',
-    '🌐  Translating...',
-    '✨  Almost done!',
-  ];
+  static List<String> _messagesFor(AppLocalizations l10n) => [
+        l10n.processingScanning,
+        l10n.processingRecognizing,
+        l10n.processingTranslating,
+        l10n.processingAlmostDone,
+      ];
 
   @override
   void initState() {
@@ -46,11 +46,14 @@ class _ProcessingScreenState extends State<ProcessingScreen>
       duration: const Duration(seconds: 6),
     )..repeat();
 
-    // Cycle through status messages every 2s
+    // Cycle through status messages every 2s.
+    // We use a constant length (4) instead of reading from a localized list
+    // here so we don't need a BuildContext at init time.
+    const messagesCount = 4;
     Future.doWhile(() async {
       await Future.delayed(const Duration(seconds: 2));
       if (!mounted) return false;
-      setState(() => _messageIndex = (_messageIndex + 1) % _messages.length);
+      setState(() => _messageIndex = (_messageIndex + 1) % messagesCount);
       return true;
     });
 
@@ -211,7 +214,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
                   ),
                 ),
                 child: Text(
-                  _messages[_messageIndex],
+                  _messagesFor(AppLocalizations.of(context)!)[_messageIndex],
                   key: ValueKey(_messageIndex),
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                     color: Theme.of(context).disabledColor,
@@ -226,7 +229,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(
-                  _messages.length,
+                  4,
                   (i) => AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     width: i == _messageIndex ? 20 : 6,

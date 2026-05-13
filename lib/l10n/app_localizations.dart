@@ -1331,6 +1331,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Image is too unclear — please retake with better lighting.'**
   String get errorImageUnclear;
+
+  /// No description provided for @processingScanning.
+  ///
+  /// In en, this message translates to:
+  /// **'🔍  Scanning menu…'**
+  String get processingScanning;
+
+  /// No description provided for @processingRecognizing.
+  ///
+  /// In en, this message translates to:
+  /// **'🧠  Recognizing items…'**
+  String get processingRecognizing;
+
+  /// No description provided for @processingTranslating.
+  ///
+  /// In en, this message translates to:
+  /// **'🌐  Translating…'**
+  String get processingTranslating;
+
+  /// No description provided for @processingAlmostDone.
+  ///
+  /// In en, this message translates to:
+  /// **'✨  Almost done!'**
+  String get processingAlmostDone;
+
+  /// No description provided for @fewItemsDetectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a few items detected — better lighting or a closer shot may help.'**
+  String get fewItemsDetectedHint;
+
+  /// No description provided for @rescan.
+  ///
+  /// In en, this message translates to:
+  /// **'Rescan'**
+  String get rescan;
 }
 
 class _AppLocalizationsDelegate

@@ -93,12 +93,19 @@ class AdService {
 
   Future<void> showInterstitial() async {
     if (_isAdLoaded && _interstitialAd != null) {
-      await _interstitialAd!.show();
-      _isAdLoaded = false; // Reset until next load
+      // Capture & null the field BEFORE awaiting so that if show() throws,
+      // we don't end up with a stale "loaded" flag pointing at a dead ad.
+      final ad = _interstitialAd!;
+      _isAdLoaded = false;
       _interstitialAd = null;
+      try {
+        await ad.show();
+      } catch (e) {
+        debugPrint('Interstitial show failed: $e');
+        _loadInterstitial();
+      }
     } else {
       debugPrint('Interstitial ad not ready yet.');
-      // Optionally try to load one for next time if it failed before
       if (!_isAdLoaded) _loadInterstitial();
     }
   }

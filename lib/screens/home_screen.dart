@@ -147,28 +147,27 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
-    // Check for Expiration Alert
+    // Check for Expiration Alert — clear the flag BEFORE showing the dialog,
+    // otherwise a rebuild between schedule and show can spawn the dialog twice.
     final showExpirationAlert = context.select<AppProvider, bool>((p) => p.showExpirationAlert);
     if (showExpirationAlert) {
+        context.read<AppProvider>().dismissExpirationAlert();
         WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
             showDialog(
               context: context,
               barrierDismissible: false,
               builder: (ctx) => AlertDialog(
-                title: Text(AppLocalizations.of(context)!.passExpiredTitle ?? "Pass Expired", textAlign: TextAlign.center), // Assuming key exists or fallback
+                title: Text(AppLocalizations.of(context)!.passExpiredTitle ?? "Pass Expired", textAlign: TextAlign.center),
                 content: Text(AppLocalizations.of(context)!.passExpiredMessage ?? "Your pass has expired. Renew now to keep using premium features."),
                 actions: [
                   TextButton(
-                    onPressed: () {
-                       Navigator.pop(ctx);
-                       context.read<AppProvider>().dismissExpirationAlert();
-                    },
+                    onPressed: () => Navigator.pop(ctx),
                     child: Text(AppLocalizations.of(context)!.cancel, style: const TextStyle(color: Colors.grey)),
                   ),
                   TextButton(
                     onPressed: () {
                        Navigator.pop(ctx);
-                       context.read<AppProvider>().dismissExpirationAlert();
                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
                     },
                     child: Text(AppLocalizations.of(context)!.renew ?? "Renew", style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
@@ -1570,12 +1569,13 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Free Status — include wallet credits in the visible count so users
-    // see "Free 1/1" (green) immediately after watching a rewarded ad.
+    // Free Status — credits boost the available count but keep the denominator
+    // anchored at dailyLimit. So watching an ad bumps "0/1" → "1/1", matching
+    // the user's mental model of "I got one scan back".
     final dailyRemaining = (provider.dailyLimit - provider.dailyUsage).clamp(0, 999);
     final credits = provider.scanCredits;
     final displayCount = dailyRemaining + credits;
-    final total = provider.dailyLimit + credits;
+    final total = provider.dailyLimit;
 
     Color badgeColor = Colors.green;
     if (displayCount == 0) badgeColor = Colors.red;

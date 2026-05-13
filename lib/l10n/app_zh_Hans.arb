@@ -213,5 +213,11 @@
   "tagNuts": "坚果",
   "tagEgg": "蛋",
   "errorNotAMenu": "这张看起来不是菜单，请重新拍一张",
-  "errorImageUnclear": "AI 看不清这张照片，请在光线好的地方再拍一次"
+  "errorImageUnclear": "AI 看不清这张照片，请在光线好的地方再拍一次",
+  "processingScanning": "🔍  正在扫描菜单…",
+  "processingRecognizing": "🧠  正在识别品项…",
+  "processingTranslating": "🌐  翻译中…",
+  "processingAlmostDone": "✨  快好了！",
+  "fewItemsDetectedHint": "只识别到少数品项——光线好一点或拍近一点会更准",
+  "rescan": "重新扫描"
 }

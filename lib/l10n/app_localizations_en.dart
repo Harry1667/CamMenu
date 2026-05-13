@@ -656,4 +656,23 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorImageUnclear =>
       'Image is too unclear — please retake with better lighting.';
+
+  @override
+  String get processingScanning => '🔍  Scanning menu…';
+
+  @override
+  String get processingRecognizing => '🧠  Recognizing items…';
+
+  @override
+  String get processingTranslating => '🌐  Translating…';
+
+  @override
+  String get processingAlmostDone => '✨  Almost done!';
+
+  @override
+  String get fewItemsDetectedHint =>
+      'Only a few items detected — better lighting or a closer shot may help.';
+
+  @override
+  String get rescan => 'Rescan';
 }

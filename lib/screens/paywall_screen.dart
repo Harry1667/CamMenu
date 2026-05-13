@@ -109,18 +109,29 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Future<void> _buy(ProductDetails product) async {
     setState(() => _isLoading = true);
     final l10n = AppLocalizations.of(context)!;
+    // Snapshot the references we'll need post-purchase BEFORE any async gap.
+    // After Navigator.pop the BuildContext is invalid, so we resolve these now.
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final appProvider = context.read<AppProvider>();
 
     final planId = _resolvePlanId(product.id);
     AnalyticsService().logPurchaseTapped(planId: planId);
 
     _purchaseService.onPurchaseCompleted = () {
-      if (!mounted) return;
+      // Clear immediately so a second purchase can't overwrite us and so
+      // a stale fire after the user pops the paywall is a no-op.
+      _purchaseService.onPurchaseCompleted = null;
+      if (!mounted) {
+        // User dismissed paywall before purchase finished — still refresh
+        // monetization so the rest of the app picks up the new Pro state.
+        appProvider.refreshProStatus();
+        return;
+      }
       setState(() => _isLoading = false);
-      Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.welcomePro)),
-      );
-      context.read<AppProvider>().refreshProStatus();
+      navigator.pop();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.welcomePro)));
+      appProvider.refreshProStatus();
     };
 
     try {

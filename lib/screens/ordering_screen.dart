@@ -46,9 +46,9 @@ class _OrderingScreenState extends State<OrderingScreen> {
             SnackBar(
               behavior: SnackBarBehavior.floating,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              content: const Text('Only a few items detected — better lighting or a closer shot may help.'),
+              content: Text(AppLocalizations.of(context)!.fewItemsDetectedHint),
               action: SnackBarAction(
-                label: 'Rescan',
+                label: AppLocalizations.of(context)!.rescan,
                 onPressed: () => context.read<AppProvider>().resetToHome(),
               ),
               duration: const Duration(seconds: 6),

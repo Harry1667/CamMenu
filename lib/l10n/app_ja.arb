@@ -213,5 +213,11 @@
   "tagNuts": "ナッツ",
   "tagEgg": "卵",
   "errorNotAMenu": "メニューではないようです。もう一度撮影してください",
-  "errorImageUnclear": "画像が不鮮明です。明るい場所で撮り直してください"
+  "errorImageUnclear": "画像が不鮮明です。明るい場所で撮り直してください",
+  "processingScanning": "🔍  メニューをスキャン中…",
+  "processingRecognizing": "🧠  項目を認識中…",
+  "processingTranslating": "🌐  翻訳中…",
+  "processingAlmostDone": "✨  もうすぐ完了！",
+  "fewItemsDetectedHint": "認識された項目が少ないです — 明るい場所で近づいて撮ると改善します",
+  "rescan": "再スキャン"
 }

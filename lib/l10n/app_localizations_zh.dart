@@ -641,6 +641,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorImageUnclear => 'AI 看不清這張照片，請在光線好的地方再拍一次';
+
+  @override
+  String get processingScanning => '🔍  正在掃描菜單…';
+
+  @override
+  String get processingRecognizing => '🧠  正在辨識品項…';
+
+  @override
+  String get processingTranslating => '🌐  翻譯中…';
+
+  @override
+  String get processingAlmostDone => '✨  快好了！';
+
+  @override
+  String get fewItemsDetectedHint => '只辨識到少數品項——光線好一點或拍近一點會更準';
+
+  @override
+  String get rescan => '重新掃描';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hans`).
@@ -1280,6 +1298,24 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get errorImageUnclear => 'AI 看不清这张照片，请在光线好的地方再拍一次';
+
+  @override
+  String get processingScanning => '🔍  正在扫描菜单…';
+
+  @override
+  String get processingRecognizing => '🧠  正在识别品项…';
+
+  @override
+  String get processingTranslating => '🌐  翻译中…';
+
+  @override
+  String get processingAlmostDone => '✨  快好了！';
+
+  @override
+  String get fewItemsDetectedHint => '只识别到少数品项——光线好一点或拍近一点会更准';
+
+  @override
+  String get rescan => '重新扫描';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1919,4 +1955,22 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errorImageUnclear => 'AI 看不清這張照片，請在光線好的地方再拍一次';
+
+  @override
+  String get processingScanning => '🔍  正在掃描菜單…';
+
+  @override
+  String get processingRecognizing => '🧠  正在辨識品項…';
+
+  @override
+  String get processingTranslating => '🌐  翻譯中…';
+
+  @override
+  String get processingAlmostDone => '✨  快好了！';
+
+  @override
+  String get fewItemsDetectedHint => '只辨識到少數品項——光線好一點或拍近一點會更準';
+
+  @override
+  String get rescan => '重新掃描';
 }

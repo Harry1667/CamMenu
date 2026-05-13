@@ -215,5 +215,11 @@
   "tagNuts": "Nuts",
   "tagEgg": "Egg",
   "errorNotAMenu": "Doesn't look like a menu — please retake the photo.",
-  "errorImageUnclear": "Image is too unclear — please retake with better lighting."
+  "errorImageUnclear": "Image is too unclear — please retake with better lighting.",
+  "processingScanning": "🔍  Scanning menu…",
+  "processingRecognizing": "🧠  Recognizing items…",
+  "processingTranslating": "🌐  Translating…",
+  "processingAlmostDone": "✨  Almost done!",
+  "fewItemsDetectedHint": "Only a few items detected — better lighting or a closer shot may help.",
+  "rescan": "Rescan"
 }
