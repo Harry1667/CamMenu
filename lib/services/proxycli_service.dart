@@ -107,6 +107,7 @@ class ProxyCLIService {
         prompt: prompt,
         group: 'translation',
         timeoutSec: 25,
+        maxTokens: 512,
       );
       return (text: result.content.trim(), result: result);
     } catch (e) {
@@ -126,6 +127,7 @@ class ProxyCLIService {
     List<Map<String, dynamic>>? images,
     String group = 'menu-scan',
     int timeoutSec = 90,
+    int maxTokens = 4096,
   }) async {
     final token = _token;
     if (token.isEmpty) throw _AuthError('ProxyCLI token 未設定');
@@ -134,6 +136,10 @@ class ProxyCLIService {
       'prompt': prompt,
       'project': _project,
       'group': group,
+      // Override ProxyCLI server default (which was cutting menu scans off
+      // around 164 output tokens, leaving the JSON truncated). A full menu of
+      // 20–30 items needs ~2–3k output tokens, so we ask for 4096 to be safe.
+      'max_tokens': maxTokens,
     };
     if (provider.isNotEmpty) body['provider'] = provider;
     if (model.isNotEmpty) body['model'] = model;
