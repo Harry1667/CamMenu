@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import '../providers/app_provider.dart';
 import '../config/app_theme.dart';
@@ -16,6 +17,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cam_menu/services/database_service.dart';
+import '../services/storage_service.dart';
 import '../services/config_service.dart'; // 📣 Remote Config
 import 'package:package_info_plus/package_info_plus.dart'; // 🔄 版本號
 import 'package:url_launcher/url_launcher.dart'; // 🔗 開 App Store
@@ -901,15 +903,15 @@ class _HomeScreenState extends State<HomeScreen> {
                                   image: NetworkImage(record.imageUrl!),
                                   fit: BoxFit.cover,
                                )
-                             : (record.imagePaths.isNotEmpty && File(record.imagePaths.first).existsSync()
+                             : (record.imagePaths.isNotEmpty && File(StorageService().resolveImagePathSync(record.imagePaths.first)).existsSync()
                                 ? DecorationImage(
-                                    image: FileImage(File(record.imagePaths.first)),
+                                    image: FileImage(File(StorageService().resolveImagePathSync(record.imagePaths.first))),
                                     fit: BoxFit.cover,
                                   )
                                 : null)),
                   ),
                   child: (record.imageBase64 != null || record.imageUrl != null ||
-                          (record.imagePaths.isNotEmpty && File(record.imagePaths.first).existsSync()))
+                          (record.imagePaths.isNotEmpty && File(StorageService().resolveImagePathSync(record.imagePaths.first)).existsSync()))
                       ? null // image shown as background
                       : Center(
                           child: Text(
@@ -1222,20 +1224,22 @@ class _HomeScreenState extends State<HomeScreen> {
                                ),
                              ),
                              if (Platform.isIOS)
-                               SizedBox(
-                                 width: double.infinity,
-                                 child: ElevatedButton.icon(
-                                   icon: const Icon(Icons.apple),
-                                   label: Text(AppLocalizations.of(context)!.signInApple),
-                                   style: ElevatedButton.styleFrom(
-                                     backgroundColor: Colors.black,
-                                     foregroundColor: Colors.white,
-                                     elevation: 1,
+                               Padding(
+                                 padding: const EdgeInsets.only(top: 8),
+                                 child: SizedBox(
+                                   width: double.infinity,
+                                   height: 44,
+                                   child: SignInWithAppleButton(
+                                     onPressed: () async {
+                                        final u = await AuthService().signInWithApple();
+                                        if (u != null && mounted) Navigator.pop(context);
+                                     },
+                                     text: AppLocalizations.of(context)!.signInApple,
+                                     style: Theme.of(context).brightness == Brightness.dark
+                                         ? SignInWithAppleButtonStyle.white
+                                         : SignInWithAppleButtonStyle.black,
+                                     borderRadius: BorderRadius.circular(8),
                                    ),
-                                   onPressed: () async {
-                                      final u = await AuthService().signInWithApple();
-                                      if (u != null) Navigator.pop(context);
-                                   },
                                  ),
                                ),
                              const Divider(),
@@ -1569,17 +1573,19 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    // Free Status — credits boost the available count but keep the denominator
-    // anchored at dailyLimit. So watching an ad bumps "0/1" → "1/1", matching
-    // the user's mental model of "I got one scan back".
     final dailyRemaining = (provider.dailyLimit - provider.dailyUsage).clamp(0, 999);
     final credits = provider.scanCredits;
-    final displayCount = dailyRemaining + credits;
     final total = provider.dailyLimit;
+    final hasAnything = dailyRemaining > 0 || credits > 0;
 
-    Color badgeColor = Colors.green;
-    if (displayCount == 0) badgeColor = Colors.red;
-    
+    Color badgeColor = hasAnything ? Colors.green : Colors.red;
+
+    // Split daily quota from paid/earned credits so a 30-credit purchase
+    // doesn't render as "Free (31/1)". Daily resets, credits don't.
+    final label = credits > 0
+        ? "Free ($dailyRemaining/$total) +$credits"
+        : "Free ($dailyRemaining/$total)";
+
     return GestureDetector(
       onTap: () {
          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PaywallScreen()));
@@ -1597,7 +1603,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(Icons.bolt, color: badgeColor, size: 20),
             const SizedBox(width: 8),
             Text(
-               "Free ($displayCount/$total)", 
+               label,
                style: TextStyle(color: badgeColor, fontWeight: FontWeight.bold, fontSize: 15)
             ),
           ],

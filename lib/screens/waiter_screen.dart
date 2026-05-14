@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
+import '../services/storage_service.dart';
 import '../config/app_theme.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import 'paywall_screen.dart';
@@ -120,7 +121,7 @@ class WaiterScreen extends StatelessWidget {
                 itemBuilder: (context, index) {
                   ImageProvider imageProvider;
                   if (provider.currentImagePaths.isNotEmpty) {
-                    imageProvider = FileImage(File(provider.currentImagePaths[index]));
+                    imageProvider = FileImage(File(StorageService().resolveImagePathSync(provider.currentImagePaths[index])));
                   } else {
                     imageProvider = MemoryImage(provider.currentImageBytes[index]);
                   }

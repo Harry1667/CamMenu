@@ -6,6 +6,13 @@ import 'database_service.dart'; // [NEW]
 import 'analytics_service.dart'; // 📊
 
 class PurchaseService {
+  // Singleton — multiple instances would each subscribe to the IAP purchase
+  // stream, causing every purchase callback (and every wallet credit) to fire
+  // once per instance. Buying 30 credits would deliver 30 × N.
+  static final PurchaseService _instance = PurchaseService._internal();
+  factory PurchaseService() => _instance;
+  PurchaseService._internal();
+
   final InAppPurchase _iap = InAppPurchase.instance;
   final StorageService _storageService = StorageService();
   final DatabaseService _dbService = DatabaseService(); // [NEW]
@@ -16,9 +23,9 @@ class PurchaseService {
   static const String weeklyPassId = 'com.gomiigo.CamMenuApp.Weeklypass';
   static const String monthlyPassId = 'com.gomiigo.CamMenuApp.MonthlyTravelPass';
   static const String annualPassId = 'com.gomiigo.CamMenuApp.AnnualPass';
-  static const String lifetimeId = 'com.gomiigo.CamMenuApp.LifetimeAccess';
-  static const String scanCredits10Id = 'com.gomiigo.CamMenuApp.ScanCredits10';
-  static const String scanCredits30Id = 'com.gomiigo.CamMenuApp.ScanCredits30';
+  static const String lifetimeId = 'com.gomiigo.CamMenuApp.LifetimeAccess.v2';
+  static const String scanCredits10Id = 'com.gomiigo.CamMenuApp.ScanCredits10.v2';
+  static const String scanCredits30Id = 'com.gomiigo.CamMenuApp.ScanCredits30.v2';
 
   static const List<String> _productIds = [
     dailyPassId,
@@ -31,7 +38,9 @@ class PurchaseService {
   ];
 
   StreamSubscription<List<PurchaseDetails>>? _subscription;
-  Function? onPurchaseCompleted; // Callback to notify provider
+  Function? onPurchaseCompleted; // Callback on successful purchase
+  Function(String reason)? onPurchaseError; // Callback on failed/cancelled purchase
+  bool _initialized = false;
 
   // Diagnostics surfaced to the paywall so we can explain "why is it empty".
   bool storeAvailable = true;
@@ -39,6 +48,13 @@ class PurchaseService {
   String? lastQueryError;
 
   Future<void> init() async {
+    // Idempotent — calling init() a second time (e.g. every time the paywall
+    // opens) must not re-run restorePurchases, otherwise every past
+    // subscription receipt is replayed and we'd push the expiry forward to
+    // "now + duration" on every paywall open, effectively granting a free
+    // extension every time the user looks at the paywall.
+    if (_initialized) return;
+
     final available = await _iap.isAvailable();
     storeAvailable = available;
     if (!available) {
@@ -58,6 +74,7 @@ class PurchaseService {
 
     // 自動續訂：App 啟動時向 Apple 確認訂閱狀態
     await _iap.restorePurchases();
+    _initialized = true;
   }
 
   Future<List<ProductDetails>> getProducts() async {
@@ -111,22 +128,37 @@ class PurchaseService {
     purchaseDetailsList.forEach((PurchaseDetails purchaseDetails) async {
       if (purchaseDetails.status == PurchaseStatus.pending) {
         print("[PurchaseService] Purchase Pending...");
+      } else if (purchaseDetails.status == PurchaseStatus.canceled) {
+        // User dismissed Apple's purchase sheet. Paywall needs to know so it
+        // can stop spinning and let the user actually leave the screen.
+        print("[PurchaseService] Purchase Canceled by user");
+        onPurchaseError?.call('canceled');
       } else {
         if (purchaseDetails.status == PurchaseStatus.error) {
            print("[PurchaseService] Purchase Error: ${purchaseDetails.error}");
-           // 📊 埋點：購買失敗
            final planId = _resolvePlanId(purchaseDetails.productID);
            AnalyticsService().logPurchaseFailed(
              planId: planId,
              reason: purchaseDetails.error?.message ?? 'unknown',
            );
-        } else if (purchaseDetails.status == PurchaseStatus.purchased || 
+           // Same as canceled — paywall needs to recover from the spinner.
+           onPurchaseError?.call(purchaseDetails.error?.message ?? 'error');
+        } else if (purchaseDetails.status == PurchaseStatus.purchased ||
                    purchaseDetails.status == PurchaseStatus.restored) {
-           print("[PurchaseService] Purchase Success/Restored: ${purchaseDetails.productID}");
-           // 📊 埋點：購買成功
-           final planId = _resolvePlanId(purchaseDetails.productID);
-           AnalyticsService().logPurchaseSuccess(planId: planId);
-           await _deliverProduct(purchaseDetails);
+           // Consumable credits must NEVER be re-delivered on restore: each
+           // restored receipt would call addWalletPoints again, multiplying
+           // the user's balance every time the app launches or they tap
+           // "Restore Purchases".
+           final isConsumable = purchaseDetails.productID == scanCredits10Id ||
+                                purchaseDetails.productID == scanCredits30Id;
+           if (purchaseDetails.status == PurchaseStatus.restored && isConsumable) {
+             print("[PurchaseService] Skip restored consumable: ${purchaseDetails.productID}");
+           } else {
+             print("[PurchaseService] Purchase Success/Restored: ${purchaseDetails.productID}");
+             final planId = _resolvePlanId(purchaseDetails.productID);
+             AnalyticsService().logPurchaseSuccess(planId: planId);
+             await _deliverProduct(purchaseDetails);
+           }
         }
         
         if (purchaseDetails.pendingCompletePurchase) {
@@ -183,9 +215,15 @@ class PurchaseService {
       await _storageService.saveSubscriptionType(subType);
       print("[PurchaseService] Extended Access to $newExpiry");
 
+      // Cloud sync intentionally fire-and-forget. Previously this was
+      // awaited inside the callback path, so a slow Firestore write held
+      // up onPurchaseCompleted — the paywall stayed in its loading spinner
+      // for as long as the network took, and on real network failure the
+      // user was stranded forever. Local state is what gates Pro access;
+      // the cloud copy is just a multi-device convenience and can lag.
       final user = _auth.currentUser;
       if (user != null) {
-        await _dbService.updateUserSubscription(
+        _dbService.updateUserSubscription(
            user.uid,
            isPro: true,
            expirationDate: newExpiry,

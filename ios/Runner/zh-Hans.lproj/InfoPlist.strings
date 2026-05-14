@@ -1,2 +1,3 @@
-"NSCameraUsageDescription" = "此应用需要相机权限以扫描菜单。";
-"NSPhotoLibraryUsageDescription" = "此应用需要相册权限以提供菜单照片。";
+"NSCameraUsageDescription" = "CamMenu 需要相机权限以拍摄并翻译菜单。";
+"NSPhotoLibraryUsageDescription" = "CamMenu 需要相册权限以选取菜单照片进行翻译。";
+"NSUserTrackingUsageDescription" = "允许跟踪可帮助我们提供更相关的广告，并让 CamMenu 持续免费使用。";

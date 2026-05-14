@@ -11,40 +11,59 @@ class ConfigService {
 
   final FirebaseRemoteConfig _remoteConfig = FirebaseRemoteConfig.instance;
 
+  bool _defaultsApplied = false;
+  bool _fetchedAtLeastOnce = false;
+  bool get hasFetchedConfig => _fetchedAtLeastOnce;
+
   Future<void> initialize() async {
-    await _remoteConfig.setConfigSettings(RemoteConfigSettings(
-      fetchTimeout: const Duration(minutes: 1),
-      // 開發時設為 0 (即時更新)，上線建議設為 3600 (1小時)
-      minimumFetchInterval: kDebugMode ? Duration.zero : const Duration(hours: 1),
-    ));
+    if (!_defaultsApplied) {
+      await _remoteConfig.setConfigSettings(RemoteConfigSettings(
+        fetchTimeout: const Duration(minutes: 1),
+        minimumFetchInterval: kDebugMode ? Duration.zero : const Duration(hours: 1),
+      ));
 
-    // 設定預設值 (避免 Firebase 連不上時 App 閃退)
-    await _remoteConfig.setDefaults({
-      'gemini_model': 'gemini-2.5-flash',
-      'gemini_api_key': '',
-      'gemini_api_keys_list': '[]',
-      // ProxyCLI token（可從 Firebase 後台遠端設定，或 .env 本地備援）
-      'proxycli_token': '',
-      // 🛡️ 免費用戶每日掃描上限（可從 Firebase 後台遠端調整，不需更新 App）
-      'free_daily_limit': 2,
-      // 🎁 新用戶免費試用天數（從首次開啟 App 算起，期間內無限掃描）
-      'trial_days': 7,
-      // 🎬 Rewarded Ad（看影片換掃描額度）開關
-      'rewarded_ad_enabled': true,
-      // 🔔 全局廣告開關
-      'ads_enabled': true,
-      // 📣 首頁公告 — 各語言版本（空字串 = 不顯示）
-      'announcement_text': '',    // 舊參數保留，作為繁體中文 fallback
-      'announcement_zh': '',      // 繁體中文
-      'announcement_en': '',      // 英文
-      'announcement_ja': '',      // 日文
-      'announcement_zh_hans': '', // 簡體中文
-      // 🔄 強制更新的最低版本號（空字串 = 不強制）— 格式例如 "1.2.0"
-      'force_update_version': '',
-    });
+      // 設定預設值 (避免 Firebase 連不上時 App 閃退)
+      await _remoteConfig.setDefaults({
+        'gemini_model': 'gemini-2.5-flash',
+        'gemini_api_key': '',
+        'gemini_api_keys_list': '[]',
+        'proxycli_token': '',
+        'free_daily_limit': 2,
+        'trial_days': 7,
+        'rewarded_ad_enabled': true,
+        'ads_enabled': true,
+        'announcement_text': '',
+        'announcement_zh': '',
+        'announcement_en': '',
+        'announcement_ja': '',
+        'announcement_zh_hans': '',
+        'force_update_version': '',
+      });
+      _defaultsApplied = true;
+    }
 
-    await _remoteConfig.fetchAndActivate();
-    debugPrint("✅ Remote Config 更新完成");
+    try {
+      await _remoteConfig.fetchAndActivate();
+      _fetchedAtLeastOnce = true;
+      debugPrint("✅ Remote Config 更新完成");
+    } catch (e) {
+      // Defaults are still active even if the network fetch failed, so the
+      // app stays usable. Callers (AppProvider lifecycle observer) retry
+      // initialize() on resume so a flaky cold-start network doesn't lock
+      // the user into the fallback limits all session long.
+      debugPrint("⚠️ Remote Config fetch failed: $e");
+    }
+  }
+
+  /// Retries the fetch (defaults already set). Safe to call from
+  /// AppLifecycleState.resumed; cheap when the cache is fresh.
+  Future<void> retryFetch() async {
+    try {
+      await _remoteConfig.fetchAndActivate();
+      _fetchedAtLeastOnce = true;
+    } catch (e) {
+      debugPrint("⚠️ Remote Config retry failed: $e");
+    }
   }
 
   /// ProxyCLI Bearer token — 優先用 Remote Config，fallback 到 .env
@@ -63,11 +82,24 @@ class ConfigService {
     return textModel.isNotEmpty ? textModel : geminiModel;
   }
 
-  /// 🛡️ 免費用戶每日掃描次數上限（可從 Firebase 後台遠端調整）
-  int get freeDailyLimit => _remoteConfig.getInt('free_daily_limit');
+  /// 🛡️ 免費用戶每日掃描次數上限（可從 Firebase 後台遠端調整）.
+  /// Clamped defensively — a misconfigured 0 or negative value in the
+  /// Firebase console would otherwise lock every free user out of scanning
+  /// entirely (the "X < dailyLimit" gate never passes).
+  int get freeDailyLimit {
+    final raw = _remoteConfig.getInt('free_daily_limit');
+    if (raw < 1) return 1;
+    if (raw > 100) return 100;
+    return raw;
+  }
 
   /// 🎁 新用戶免費試用天數（首次開啟 App 後 N 天內無限掃描）
-  int get trialDays => _remoteConfig.getInt('trial_days');
+  int get trialDays {
+    final raw = _remoteConfig.getInt('trial_days');
+    if (raw < 0) return 0;
+    if (raw > 365) return 365;
+    return raw;
+  }
 
   /// 🎬 Rewarded Ad 開關
   bool get rewardedAdEnabled => _remoteConfig.getBool('rewarded_ad_enabled');

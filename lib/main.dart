@@ -25,7 +25,12 @@ import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
+  // Prime image-path cache so history thumbnails can resolve filenames
+  // synchronously inside widget builds without each frame re-awaiting
+  // getApplicationDocumentsDirectory.
+  await StorageService().primeImagePathCache();
+
   // Load .env
   try {
     await dotenv.load(fileName: ".env");

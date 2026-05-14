@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -41,6 +42,21 @@ class _PaywallScreenState extends State<PaywallScreen> {
     AnalyticsService().logPaywallViewed(
       source: widget.isFromOnboarding ? 'onboarding' : 'quota_exceeded_or_manual',
     );
+  }
+
+  @override
+  void dispose() {
+    // Don't leave stale callbacks pointing at this disposed State — the next
+    // paywall opener would have its handlers overwritten the moment they set
+    // them and find them firing on a dead widget.
+    _purchaseTimeout?.cancel();
+    if (_purchaseService.onPurchaseCompleted != null) {
+      _purchaseService.onPurchaseCompleted = null;
+    }
+    if (_purchaseService.onPurchaseError != null) {
+      _purchaseService.onPurchaseError = null;
+    }
+    super.dispose();
   }
 
   Future<void> _loadOfferings() async {
@@ -106,6 +122,15 @@ class _PaywallScreenState extends State<PaywallScreen> {
     }
   }
 
+  Timer? _purchaseTimeout;
+
+  void _clearPurchaseHandlers() {
+    _purchaseService.onPurchaseCompleted = null;
+    _purchaseService.onPurchaseError = null;
+    _purchaseTimeout?.cancel();
+    _purchaseTimeout = null;
+  }
+
   Future<void> _buy(ProductDetails product) async {
     setState(() => _isLoading = true);
     final l10n = AppLocalizations.of(context)!;
@@ -119,9 +144,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     AnalyticsService().logPurchaseTapped(planId: planId);
 
     _purchaseService.onPurchaseCompleted = () {
-      // Clear immediately so a second purchase can't overwrite us and so
-      // a stale fire after the user pops the paywall is a no-op.
-      _purchaseService.onPurchaseCompleted = null;
+      _clearPurchaseHandlers();
       if (!mounted) {
         // User dismissed paywall before purchase finished — still refresh
         // monetization so the rest of the app picks up the new Pro state.
@@ -134,6 +157,31 @@ class _PaywallScreenState extends State<PaywallScreen> {
       appProvider.refreshProStatus();
     };
 
+    // If the user cancels the Apple purchase sheet or StoreKit reports an
+    // error, we need to clear the loading spinner — otherwise the paywall
+    // is stuck and the user can't get out (the spinner overlay hides the
+    // close button).
+    _purchaseService.onPurchaseError = (reason) {
+      _clearPurchaseHandlers();
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    };
+
+    // Safety net: in rare cases (sandbox flakiness, deferred receipts) the
+    // purchase stream never fires either success or error and the user is
+    // left staring at a spinner. Two minutes is long enough to cover a
+    // legitimate slow purchase but short enough that a stranded user can
+    // recover without force-quitting the app.
+    _purchaseTimeout?.cancel();
+    _purchaseTimeout = Timer(const Duration(minutes: 2), () {
+      if (!mounted) {
+        _clearPurchaseHandlers();
+        return;
+      }
+      _clearPurchaseHandlers();
+      setState(() => _isLoading = false);
+    });
+
     try {
       final isConsumable = product.id == PurchaseService.scanCredits10Id ||
           product.id == PurchaseService.scanCredits30Id;
@@ -144,6 +192,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       }
     } catch (e) {
       debugPrint('Purchase failed start: $e');
+      _clearPurchaseHandlers();
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -211,7 +260,20 @@ class _PaywallScreenState extends State<PaywallScreen> {
 
           SafeArea(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppColors.brandPrimary))
+                ? Column(
+                    // Keep the top bar (which holds the close button) visible
+                    // even during loading. Previously the entire body was
+                    // replaced with a spinner, so any callback miss left the
+                    // user with no way to leave the paywall.
+                    children: [
+                      _buildTopBar(l10n),
+                      const Expanded(
+                        child: Center(
+                          child: CircularProgressIndicator(color: AppColors.brandPrimary),
+                        ),
+                      ),
+                    ],
+                  )
                 : Column(
                     children: [
                       _buildTopBar(l10n),

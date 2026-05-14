@@ -1,2 +1,3 @@
-"NSCameraUsageDescription" = "This app needs camera access to scan menus.";
-"NSPhotoLibraryUsageDescription" = "This app needs photo library access to upload menu images.";
+"NSCameraUsageDescription" = "CamMenu needs camera access to scan and translate menus.";
+"NSPhotoLibraryUsageDescription" = "CamMenu needs photo library access to upload menu images for translation.";
+"NSUserTrackingUsageDescription" = "Allowing tracking helps us deliver more relevant ads and keep CamMenu free to use.";

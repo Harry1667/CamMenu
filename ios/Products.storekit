@@ -69,7 +69,7 @@
           "locale" : "ja"
         }
       ],
-      "productID" : "com.gomiigo.CamMenuApp.LifetimeAccess",
+      "productID" : "com.gomiigo.CamMenuApp.LifetimeAccess.v2",
       "referenceName" : "Lifetime Access",
       "type" : "NonConsumable"
     },
@@ -99,7 +99,7 @@
           "locale" : "ja"
         }
       ],
-      "productID" : "com.gomiigo.CamMenuApp.ScanCredits10",
+      "productID" : "com.gomiigo.CamMenuApp.ScanCredits10.v2",
       "referenceName" : "Scan Credits 10",
       "type" : "Consumable"
     },
@@ -129,7 +129,7 @@
           "locale" : "ja"
         }
       ],
-      "productID" : "com.gomiigo.CamMenuApp.ScanCredits30",
+      "productID" : "com.gomiigo.CamMenuApp.ScanCredits30.v2",
       "referenceName" : "Scan Credits 30",
       "type" : "Consumable"
     }

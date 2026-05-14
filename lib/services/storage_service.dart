@@ -188,11 +188,14 @@ class StorageService {
     return prefs.getString(_themeKey);
   }
 
-  /// Save an image to the local filesystem and return the path
+  /// Save an image to the local filesystem and return the **filename** (not
+  /// the absolute path). iOS sandbox paths embed a UUID that changes on
+  /// reinstall / OS upgrade, so storing absolute paths breaks every history
+  /// thumbnail. Always store filenames and resolve via [resolveImagePath].
   Future<String> saveImage(Uint8List imageBytes) async {
     final directory = await getApplicationDocumentsDirectory();
     final imageDirectory = Directory('${directory.path}/menu_images');
-    
+
     if (!await imageDirectory.exists()) {
       await imageDirectory.create(recursive: true);
     }
@@ -200,9 +203,9 @@ class StorageService {
     final String fileName = 'order_${DateTime.now().millisecondsSinceEpoch}_${imageDirectory.listSync().length}.jpg';
     final String filePath = '${imageDirectory.path}/$fileName';
     final File file = File(filePath);
-    
+
     await file.writeAsBytes(imageBytes);
-    return filePath;
+    return fileName;
   }
 
   Future<List<String>> saveImages(List<Uint8List> images) async {
@@ -212,6 +215,43 @@ class StorageService {
       paths.add(path);
     }
     return paths;
+  }
+
+  /// Resolves a stored image reference into an absolute path valid for the
+  /// current process. Accepts both the new filename-only format and legacy
+  /// absolute paths (which we strip to basename before reattaching the
+  /// current sandbox prefix, so old history written before the iOS sandbox
+  /// path changed still resolves).
+  Future<String> resolveImagePath(String stored) async {
+    final directory = await getApplicationDocumentsDirectory();
+    final imageDir = '${directory.path}/menu_images';
+    if (stored.startsWith('/')) {
+      final basename = stored.split('/').last;
+      return '$imageDir/$basename';
+    }
+    return '$imageDir/$stored';
+  }
+
+  /// Sync variant used inside widget build. Caches the docs dir on first
+  /// use; safe because the sandbox prefix is stable within a single process
+  /// lifetime even though it changes between launches.
+  static String? _cachedDocsDir;
+  String resolveImagePathSync(String stored) {
+    final cached = _cachedDocsDir;
+    if (cached == null) return stored;
+    final imageDir = '$cached/menu_images';
+    if (stored.startsWith('/')) {
+      final basename = stored.split('/').last;
+      return '$imageDir/$basename';
+    }
+    return '$imageDir/$stored';
+  }
+
+  /// Must be called once at app startup before any UI tries to resolve
+  /// image paths synchronously.
+  Future<void> primeImagePathCache() async {
+    final directory = await getApplicationDocumentsDirectory();
+    _cachedDocsDir = directory.path;
   }
 
   Future<void> saveLocale(String localeCode) async {

@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart'; // 🔓 開發者模式持久化
@@ -17,6 +18,7 @@ import '../services/analytics_service.dart'; // 📊 Analytics
 import '../providers/app_provider.dart';
 import '../config/app_theme.dart';
 import 'developer_screen.dart'; // 開發者模式頁面
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -29,7 +31,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
   final DatabaseService _dbService = DatabaseService();
   bool _isUploading = false;
-  final TextEditingController _nameController = TextEditingController(); 
+  bool _isDeletingAccount = false;
+  final TextEditingController _nameController = TextEditingController();
   String? _guestAvatarPath;
   String _version = '';
   String _cacheSize = '';
@@ -95,6 +98,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadVersion() async {
     final info = await PackageInfo.fromPlatform();
     if (mounted) setState(() => _version = 'v${info.version} (${info.buildNumber})');
+  }
+
+  Future<void> _confirmAndDeleteAccount(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.deleteAccount, style: const TextStyle(color: Colors.red)),
+        content: Text(l10n.deleteAccountConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              l10n.delete,
+              style: TextStyle(
+                color: Theme.of(ctx).colorScheme.error,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+    if (!mounted) return;
+
+    setState(() => _isDeletingAccount = true);
+
+    try {
+      await _authService.deleteAccount();
+      if (!mounted) return;
+      navigator.popUntil((route) => route.isFirst);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.deleteAccountSuccess)));
+    } on ReauthCancelledException {
+      // User dismissed the re-auth picker. Nothing was deleted — stay silent.
+    } catch (e, stack) {
+      // Don't surface raw Firebase error codes; log to Crashlytics and show
+      // a generic, localised message instead.
+      try {
+        FirebaseCrashlytics.instance.recordError(e, stack, reason: 'deleteAccount');
+      } catch (_) {}
+      if (mounted) {
+        final code = Localizations.localeOf(context).languageCode;
+        final msg = {
+          'en': 'Could not delete account. Please try again later.',
+          'zh': '無法刪除帳號，請稍後再試。',
+          'ja': 'アカウントを削除できませんでした。後ほどお試しください。',
+        }[code] ?? 'Could not delete account. Please try again later.';
+        messenger.showSnackBar(SnackBar(content: Text(msg)));
+      }
+    } finally {
+      if (mounted) setState(() => _isDeletingAccount = false);
+    }
   }
 
   Future<void> _loadCacheSize() async {
@@ -305,19 +369,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                        if (Platform.isIOS)
                          SizedBox(
                            width: double.infinity,
-                           child: ElevatedButton.icon(
-                             icon: const Icon(Icons.apple),
-                             label: Text(AppLocalizations.of(context)!.signInApple),
-                             style: ElevatedButton.styleFrom(
-                               backgroundColor: Colors.black,
-                               foregroundColor: Colors.white,
-                               elevation: 1,
-                               padding: const EdgeInsets.symmetric(vertical: 16),
-                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                             ),
+                           height: 52,
+                           child: SignInWithAppleButton(
                              onPressed: () async {
                                 await _authService.signInWithApple();
                              },
+                             text: AppLocalizations.of(context)!.signInApple,
+                             style: isDark
+                                 ? SignInWithAppleButtonStyle.white
+                                 : SignInWithAppleButtonStyle.black,
+                             borderRadius: BorderRadius.circular(12),
                            ),
                          ),
                      ],
@@ -446,29 +507,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                          SizedBox(
                            width: double.infinity,
                            child: TextButton.icon(
-                             onPressed: () {
-                               showDialog(context: context, builder: (ctx) => AlertDialog(
-                                 title: Text(AppLocalizations.of(context)!.deleteAccount, style: const TextStyle(color: Colors.red)),
-                                 content: Text(AppLocalizations.of(context)!.deleteAccountConfirm),
-                                 actions: [
-                                   TextButton(onPressed: ()=>Navigator.pop(ctx), child: Text(AppLocalizations.of(context)!.cancel)),
-                                   TextButton(onPressed: () async {
-                                      Navigator.pop(ctx); // Close dialog
-                                      try {
-                                        await _authService.deleteAccount();
-                                        if (mounted) {
-                                           Navigator.of(context).popUntil((route) => route.isFirst);
-                                           // Or pop twice if needed, but AuthService signout should trigger AuthWrapper
-                                        }
-                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context)!.deleteAccountSuccess)));
-                                      } catch (e) {
-                                         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text("Error: $e. Please re-login and try again.")));
-                                      }
-                                   }, child: Text(AppLocalizations.of(context)!.delete, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.bold))),
-                                 ],
-                               ));
-                             },
-                             icon: Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
+                             onPressed: _isDeletingAccount ? null : () => _confirmAndDeleteAccount(context),
+                             icon: _isDeletingAccount
+                                 ? const SizedBox(
+                                     width: 18,
+                                     height: 18,
+                                     child: CircularProgressIndicator(strokeWidth: 2),
+                                   )
+                                 : Icon(Icons.warning_amber_rounded, color: Theme.of(context).colorScheme.error),
                              label: Text(AppLocalizations.of(context)!.deleteAccount, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                              style: TextButton.styleFrom(
                                padding: const EdgeInsets.symmetric(vertical: 16),

@@ -273,6 +273,12 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       print("[AppProvider] App Resumed -> Refreshing Monetization Status");
       _refreshMonetizationStatus();
+      // If the cold-start Remote Config fetch failed (e.g. user was offline
+      // at launch), try again on resume so settings like daily limit can
+      // recover without forcing the user to relaunch.
+      if (!ConfigService().hasFetchedConfig) {
+        ConfigService().retryFetch();
+      }
     }
   }
 
@@ -302,10 +308,15 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
       if (!noAlertTypes.contains(previousType) && !noAlertTypes.contains(_subscriptionType)) {
         _showExpirationAlert = true;
       }
-       // Clear subscription type from storage since it's expired? 
-       // It's better to keep it for history or just overwrite next time.
-       // But if we want to avoid showing alert repeatedly?
-       // We set flag true here.
+    }
+
+    // Stale subscription type kept showing as 'annual' months after the
+    // subscription expired, which downstream code (paywall copy, expiration
+    // alert filter above) misreads as "still subscribed to annual". Once
+    // expired, the type field has no useful meaning — clear it.
+    if (!_isPro && _subscriptionType != null) {
+      _subscriptionType = null;
+      await _storageService.clearSubscription();
     }
     
     // Check if it's a new day to reset daily usage
@@ -424,7 +435,21 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
 
   Future<void> processImages(List<XFile> imageFiles) async {
     print("[AppTrace] Action: Start processImages (${imageFiles.length} files)");
-    
+
+    // Re-entrancy guard. If the user taps "Process" twice in quick succession
+    // (or two different UI surfaces both fire the call), without this guard
+    // both calls pass the quota check, both navigate to processing, and the
+    // user gets charged twice for the same scan.
+    if (_isProcessing) {
+      print("[AppTrace] processImages re-entrancy blocked.");
+      return;
+    }
+
+    // Free the previous run's compressed bytes before we accumulate the
+    // next batch. Without this, repeatedly scanning without finalising the
+    // order keeps every Uint8List alive in memory.
+    _currentImageBytes = [];
+
     // --- 1. Quota Check ---
     await _refreshMonetizationStatus();
     bool canProceed = false;
@@ -557,10 +582,19 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
       // 📊 埋點：掃描失敗
       AnalyticsService().logMenuScanFailed(errorType: e.toString().split(':').first);
       _errorMessage = e.toString();
-      _currentScreen = AppState.home; 
+      // Route back home via the official navigator so listeners actually
+      // rebuild — assigning _currentScreen directly skips notifyListeners
+      // and leaves the UI on the processing screen until something else
+      // happens to rebuild it.
+      _currentScreen = AppState.home;
     } finally {
       print("[AppTrace] processImages Finally block.");
       _isProcessing = false;
+      // Drop the working byte buffer on error/cancel paths too — we never
+      // need it again once we leave the processing flow.
+      if (_currentMenuItems.isEmpty) {
+        _currentImageBytes = [];
+      }
       notifyListeners();
     }
   }

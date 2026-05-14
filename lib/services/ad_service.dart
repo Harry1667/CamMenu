@@ -158,7 +158,13 @@ class AdService {
     bool earned = false;
 
     // Override the callback set in _loadRewarded so we can signal completion.
-    _rewardedAd!.fullScreenContentCallback = FullScreenContentCallback(
+    // Capture the ad reference locally — if show() throws or the callback
+    // fires before _rewardedAd is nulled, we still dispose the correct ad.
+    final ad = _rewardedAd!;
+    _isRewardedLoaded = false;
+    _rewardedAd = null;
+
+    ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (Ad ad) {
         ad.dispose();
         _loadRewarded();
@@ -172,15 +178,32 @@ class AdService {
       },
     );
 
-    await _rewardedAd!.show(
-      onUserEarnedReward: (AdWithoutView ad, RewardItem reward) {
-        debugPrint('User earned reward: ${reward.amount} ${reward.type}');
-        earned = true;
+    try {
+      await ad.show(
+        onUserEarnedReward: (AdWithoutView _, RewardItem reward) {
+          debugPrint('User earned reward: ${reward.amount} ${reward.type}');
+          earned = true;
+        },
+      );
+    } catch (e) {
+      // show() itself failed — neither dismiss nor fail callback may fire,
+      // and without a fallback we'd leave callers awaiting forever.
+      debugPrint('Rewarded show threw: $e');
+      try {
+        ad.dispose();
+      } catch (_) {}
+      _loadRewarded();
+      if (!completer.isCompleted) completer.complete(false);
+    }
+
+    // Defensive timeout: if AdMob never fires either callback (rare SDK
+    // hangs reported in the wild), don't strand the caller's quota-grant UI.
+    return completer.future.timeout(
+      const Duration(minutes: 2),
+      onTimeout: () {
+        debugPrint('RewardedAd completer timeout — defaulting to earned=$earned');
+        return earned;
       },
     );
-
-    _isRewardedLoaded = false;
-    _rewardedAd = null;
-    return completer.future;
   }
 }

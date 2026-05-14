@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../config/app_theme.dart';
@@ -152,13 +153,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   const SizedBox(height: 16),
                   
                   if (Platform.isIOS)
-                    _buildSocialButton(
-                      icon: Icons.apple,
-                      label: AppLocalizations.of(context)!.signInApple,
-                      onPressed: _handleAppleSignIn,
-                      backgroundColor: Colors.black,
-                      textColor: Colors.white,
-                      isPrimary: true,
+                    SizedBox(
+                      width: double.infinity,
+                      height: 56,
+                      child: SignInWithAppleButton(
+                        onPressed: _handleAppleSignIn,
+                        text: AppLocalizations.of(context)!.signInApple,
+                        style: SignInWithAppleButtonStyle.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
 
                   const SizedBox(height: 16),

@@ -119,30 +119,58 @@ class DatabaseService {
     }
   }
 
-  /// [NEW] 徹底刪除用戶所有雲端資料 (App Store Requirement)
+  /// 徹底刪除用戶所有雲端資料 (App Store privacy requirement).
+  ///
+  /// Two improvements over the naive per-doc loop:
+  ///   1. Batched writes — 1000-doc histories used to be 1000 round trips;
+  ///      now they go in batches of 400 (Firestore's batch ceiling is 500).
+  ///   2. Verification pass — re-queries afterwards and retries leftovers
+  ///      once, so a transient network blip doesn't silently leave records
+  ///      behind (which would fail Apple's privacy audit on resubmission).
   Future<void> deleteUserData(String uid) async {
+    debugPrint("🔥 開始刪除用戶雲端資料: $uid");
     try {
-      debugPrint("🔥 開始刪除用戶雲端資料: $uid");
-      
-      // 1. 刪除 History 子集合中的所有文件
-      // 注意：Client 端無法直接刪除整個集合，必須遍歷刪除
-      final historySnapshot = await _firestore
+      await _deleteHistoryBatched(uid);
+
+      // Verification: anything still here means the previous pass missed
+      // it (Firestore added a doc concurrently, batch retried mid-network,
+      // etc.). Retry once with the same batched approach.
+      final leftovers = await _firestore
           .collection('users')
           .doc(uid)
           .collection('history')
+          .limit(1)
           .get();
-
-      for (var doc in historySnapshot.docs) {
-        await doc.reference.delete();
+      if (leftovers.docs.isNotEmpty) {
+        debugPrint("⚠️ Verification found leftovers, retrying delete pass");
+        await _deleteHistoryBatched(uid);
       }
 
-      // 2. 刪除 User 文件本身
       await _firestore.collection('users').doc(uid).delete();
-      
       debugPrint("✅ 雲端資料清除完畢");
     } catch (e) {
       debugPrint("❌ 刪除雲端資料失敗: $e");
-      // 不拋出錯誤，確保 Auth 刪除流程能繼續
+      rethrow;
+    }
+  }
+
+  Future<void> _deleteHistoryBatched(String uid) async {
+    const int batchSize = 400;
+    while (true) {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('history')
+          .limit(batchSize)
+          .get();
+      if (snapshot.docs.isEmpty) break;
+
+      final batch = _firestore.batch();
+      for (final doc in snapshot.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snapshot.docs.length < batchSize) break;
     }
   }
 

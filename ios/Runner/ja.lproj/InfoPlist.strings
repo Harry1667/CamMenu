@@ -1,2 +1,3 @@
-"NSCameraUsageDescription" = "このアプリはメニューをスキャンするためにカメラへのアクセスが必要です。";
-"NSPhotoLibraryUsageDescription" = "このアプリはメニューの写真をアップロードするためにフォトライブラリへのアクセスが必要です。";
+"NSCameraUsageDescription" = "CamMenu はメニューを撮影して翻訳するためにカメラへのアクセスを必要とします。";
+"NSPhotoLibraryUsageDescription" = "CamMenu はメニュー画像を読み込んで翻訳するためにフォトライブラリへのアクセスを必要とします。";
+"NSUserTrackingUsageDescription" = "トラッキングを許可すると、より関連性の高い広告を表示でき、CamMenu を無料で提供し続けられます。";
