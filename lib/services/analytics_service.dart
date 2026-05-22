@@ -156,6 +156,81 @@ class AnalyticsService {
     await _analytics.logScreenView(screenName: screenName);
   }
 
+  // ══════════════════════════════════════════════════════════════════════
+  // 💳 Paywall 漏斗補充
+  // ══════════════════════════════════════════════════════════════════════
+
+  Future<void> logPaywallClosed() async {
+    print('📊 [Analytics] paywall_closed');
+    await _analytics.logEvent(name: 'paywall_closed', parameters: {'user_id': _uid});
+  }
+
+  Future<void> logPaywallTabSwitched({required String tab}) async {
+    print('📊 [Analytics] paywall_tab_switched (tab: $tab)');
+    await _analytics.logEvent(
+      name: 'paywall_tab_switched',
+      parameters: {'user_id': _uid, 'tab': tab},
+    );
+  }
+
+  Future<void> logRestoreSuccess() async {
+    print('📊 [Analytics] restore_success');
+    await _analytics.logEvent(name: 'restore_success', parameters: {'user_id': _uid});
+  }
+
+  Future<void> logRestoreFailed({required String reason}) async {
+    print('📊 [Analytics] restore_failed (reason: $reason)');
+    await _analytics.logEvent(
+      name: 'restore_failed',
+      parameters: {'user_id': _uid, 'reason': reason},
+    );
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // 🎓 Onboarding
+  // ══════════════════════════════════════════════════════════════════════
+
+  Future<void> logOnboardingCompleted() async {
+    print('📊 [Analytics] onboarding_completed');
+    await _analytics.logEvent(name: 'onboarding_completed', parameters: {'user_id': _uid});
+  }
+
+  Future<void> logOnboardingSkipped() async {
+    print('📊 [Analytics] onboarding_skipped');
+    await _analytics.logEvent(name: 'onboarding_skipped', parameters: {'user_id': _uid});
+  }
+
+  // ══════════════════════════════════════════════════════════════════════
+  // 📷 功能使用
+  // ══════════════════════════════════════════════════════════════════════
+
+  /// [source]: 'camera' 或 'library'
+  Future<void> logPhotoSource({required String source}) async {
+    print('📊 [Analytics] photo_source (source: $source)');
+    await _analytics.logEvent(
+      name: 'photo_source',
+      parameters: {'user_id': _uid, 'source': source},
+    );
+  }
+
+  Future<void> logVoicePlaybackUsed() async {
+    print('📊 [Analytics] voice_playback_used');
+    await _analytics.logEvent(name: 'voice_playback_used', parameters: {'user_id': _uid});
+  }
+
+  Future<void> logCurrencyChanged({required String currency}) async {
+    print('📊 [Analytics] currency_changed (currency: $currency)');
+    await _analytics.logEvent(
+      name: 'currency_changed',
+      parameters: {'user_id': _uid, 'currency': currency},
+    );
+  }
+
+  Future<void> logHistoryItemDeleted() async {
+    print('📊 [Analytics] history_item_deleted');
+    await _analytics.logEvent(name: 'history_item_deleted', parameters: {'user_id': _uid});
+  }
+
   // ══════════════════════════════════════════════════════
   // 🌍 語言屬性（User Property）
   // ══════════════════════════════════════════════════════
@@ -169,5 +244,17 @@ class AnalyticsService {
       name: 'app_language',
       value: languageCode.substring(0, languageCode.length.clamp(0, 36)),
     );
+  }
+
+  // ══════════════════════════════════════════════════════
+  // 👤 User Properties（訂閱狀態）
+  // ══════════════════════════════════════════════════════
+
+  Future<void> setProStatus({required bool isPro, String? subscriptionType}) async {
+    print('🌍 [Analytics] user_property: is_pro=$isPro sub=$subscriptionType');
+    await _analytics.setUserProperty(name: 'is_pro', value: isPro ? 'true' : 'false');
+    if (subscriptionType != null) {
+      await _analytics.setUserProperty(name: 'subscription_type', value: subscriptionType);
+    }
   }
 }

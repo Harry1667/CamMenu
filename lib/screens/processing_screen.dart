@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../config/app_theme.dart';
 import '../providers/app_provider.dart';
 import '../services/ad_service.dart';
+import '../services/analytics_service.dart';
 import '../services/config_service.dart';
 
 import 'package:flutter/services.dart';
@@ -34,6 +35,7 @@ class _ProcessingScreenState extends State<ProcessingScreen>
   @override
   void initState() {
     super.initState();
+    AnalyticsService().logScreen('ProcessingScreen');
     HapticFeedback.mediumImpact();
 
     _scanController = AnimationController(

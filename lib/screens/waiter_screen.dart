@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../services/storage_service.dart';
+import '../services/analytics_service.dart';
 import '../config/app_theme.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import 'paywall_screen.dart';
@@ -13,9 +14,10 @@ class WaiterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    AnalyticsService().logScreen('WaiterScreen');
     final provider = context.watch<AppProvider>();
-    final cart = provider.cart; 
-    
+    final cart = provider.cart;
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: Column(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import '../services/storage_service.dart';
+import '../services/analytics_service.dart';
 import 'paywall_screen.dart';
 import '../main.dart'; // To access AppNavigator if needed or just pop
 
@@ -16,6 +17,12 @@ class TutorialScreen extends StatefulWidget {
 class _TutorialScreenState extends State<TutorialScreen> {
   final PageController _pageController = PageController();
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService().logScreen('TutorialScreen');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +57,10 @@ class _TutorialScreenState extends State<TutorialScreen> {
             Align(
               alignment: Alignment.topRight,
               child: TextButton(
-                onPressed: widget.onDone,
+                onPressed: () {
+                  AnalyticsService().logOnboardingSkipped();
+                  widget.onDone();
+                },
                 child: Text(l10n.skip, style: const TextStyle(color: Colors.grey)),
               ),
             ),
@@ -138,6 +148,7 @@ class _TutorialScreenState extends State<TutorialScreen> {
                         curve: Curves.easeIn,
                       );
                     } else {
+                      AnalyticsService().logOnboardingCompleted();
                       widget.onDone();
                     }
                   },

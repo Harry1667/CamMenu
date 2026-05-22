@@ -6,6 +6,7 @@ import '../providers/app_provider.dart';
 import '../models/menu_item.dart';
 import '../config/app_theme.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
+import '../services/analytics_service.dart';
 import 'paywall_screen.dart';
 
 class ReviewScreen extends StatefulWidget {
@@ -18,6 +19,12 @@ class ReviewScreen extends StatefulWidget {
 class _ReviewScreenState extends State<ReviewScreen> {
   final GlobalKey _shareKey = GlobalKey();
   int _tipPercent = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService().logScreen('ReviewScreen');
+  }
 
   @override
   Widget build(BuildContext context) {

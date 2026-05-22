@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import '../services/auth_service.dart';
+import '../services/analytics_service.dart';
 import '../config/app_theme.dart';
 import '../main.dart'; // For AuthWrapper
 
@@ -17,6 +18,12 @@ class WelcomeScreen extends StatefulWidget {
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final AuthService _authService = AuthService();
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AnalyticsService().logScreen('WelcomeScreen');
+  }
 
   Future<void> _handleGoogleSignIn() async {
     setState(() => _isLoading = true);

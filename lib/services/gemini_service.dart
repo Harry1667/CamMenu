@@ -83,6 +83,10 @@ class GeminiService {
     required int inputTokens,
     required int outputTokens,
   }) async {
+    if (inputTokens == 0 && outputTokens == 0) {
+      print('⚠️ [Cost] proxy returned 0 tokens — usage record may be inaccurate');
+    }
+
     final costUsd = _estimateCostUsd(actualModel, inputTokens, outputTokens);
 
     print('💰 [Cost] provider=$actualProvider model=$actualModel '
@@ -126,6 +130,21 @@ class GeminiService {
       }, SetOptions(merge: true));
 
       print('✅ [Firestore] 成本已寫入: users/$userId/usage/$monthKey');
+
+      // 全局彙總：讓開發者可以在單一文件看所有用戶的月度總用量
+      final summaryRef = FirebaseFirestore.instance
+          .collection('_usage_summary')
+          .doc(monthKey);
+      summaryRef.set({
+        'total_scan_count': FieldValue.increment(1),
+        'total_input_tokens': FieldValue.increment(inputTokens),
+        'total_output_tokens': FieldValue.increment(outputTokens),
+        'total_cost_usd': FieldValue.increment(costUsd),
+        'last_updated': FieldValue.serverTimestamp(),
+        'month': monthKey,
+      }, SetOptions(merge: true)).catchError(
+        (e) => print('⚠️ [Firestore] 全局彙總寫入失敗: $e'),
+      );
     } catch (e) {
       print('⚠️ [Firestore] 成本寫入失敗（不影響主要功能）: $e');
     }

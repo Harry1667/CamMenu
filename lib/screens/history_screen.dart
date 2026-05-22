@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:cam_menu/l10n/app_localizations.dart';
 import '../services/database_service.dart';
+import '../services/analytics_service.dart';
 import 'paywall_screen.dart';
 import '../config/app_theme.dart'; // [NEW]
 import '../widgets/common/banner_ad_widget.dart';
@@ -24,6 +25,8 @@ class HistoryScreen extends StatelessWidget {
     if (user == null) {
       return const Scaffold(body: Center(child: Text("請先登入")));
     }
+
+    AnalyticsService().logScreen('HistoryScreen');
 
     return Scaffold(
       appBar: AppBar(title: const Text("歷史紀錄")),
@@ -125,6 +128,7 @@ class HistoryScreen extends StatelessWidget {
                    final uid = FirebaseAuth.instance.currentUser?.uid;
                    if (uid != null) {
                       await DatabaseService().deleteScanRecord(uid, docs[index].id);
+                      AnalyticsService().logHistoryItemDeleted();
                    }
                 },
                 child: Card(
@@ -495,6 +499,7 @@ class HistoryDetailScreen extends StatelessWidget {
                                        final uid = FirebaseAuth.instance.currentUser?.uid;
                                        if (uid != null) {
                                           await DatabaseService().deleteScanRecord(uid, docId!);
+                                          AnalyticsService().logHistoryItemDeleted();
                                           if (context.mounted) {
                                              Navigator.pop(context); // Close detail screen
                                              ScaffoldMessenger.of(context).showSnackBar(
