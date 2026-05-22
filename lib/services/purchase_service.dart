@@ -19,7 +19,7 @@ class PurchaseService {
   final FirebaseAuth _auth = FirebaseAuth.instance; // [NEW]
 
   // Product IDs
-  static const String dailyPassId = 'com.gomiigo.CamMenuApp.DailyPass';
+  static const String dailyPassId = 'com.gomiigo.CamMenuApp.DailyPass.v2';
   static const String weeklyPassId = 'com.gomiigo.CamMenuApp.Weeklypass';
   static const String monthlyPassId = 'com.gomiigo.CamMenuApp.MonthlyTravelPass';
   static const String annualPassId = 'com.gomiigo.CamMenuApp.AnnualPass';
@@ -124,8 +124,8 @@ class PurchaseService {
     await _iap.restorePurchases();
   }
 
-  void _listenToPurchaseUpdated(List<PurchaseDetails> purchaseDetailsList) {
-    purchaseDetailsList.forEach((PurchaseDetails purchaseDetails) async {
+  void _listenToPurchaseUpdated(List<PurchaseDetails> purchaseDetailsList) async {
+    for (final PurchaseDetails purchaseDetails in purchaseDetailsList) {
       if (purchaseDetails.status == PurchaseStatus.pending) {
         print("[PurchaseService] Purchase Pending...");
       } else if (purchaseDetails.status == PurchaseStatus.canceled) {
@@ -165,9 +165,9 @@ class PurchaseService {
           await _iap.completePurchase(purchaseDetails);
         }
       }
-    });
+    }
   }
-  
+
   Future<void> _deliverProduct(PurchaseDetails purchaseDetails) async {
     final id = purchaseDetails.productID;
     final now = DateTime.now();

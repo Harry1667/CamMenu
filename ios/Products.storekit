@@ -37,8 +37,8 @@
           "locale" : "ja"
         }
       ],
-      "productID" : "com.gomiigo.CamMenuApp.DailyPass",
-      "referenceName" : "Daily Pass",
+      "productID" : "com.gomiigo.CamMenuApp.DailyPass.v2",
+      "referenceName" : "Daily Pass v2",
       "type" : "NonRenewingSubscription"
     }
   ],

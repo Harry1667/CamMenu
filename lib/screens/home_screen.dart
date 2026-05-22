@@ -894,10 +894,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             end: Alignment.bottomRight,
                           ),
                     image: (record.imageBase64 != null)
-                        ? DecorationImage(
-                             image: MemoryImage(base64Decode(record.imageBase64!)),
-                             fit: BoxFit.cover,
-                          )
+                        ? _tryBase64Image(record.imageBase64!)
                         : (record.imageUrl != null
                              ? DecorationImage(
                                   image: NetworkImage(record.imageUrl!),
@@ -1080,6 +1077,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final XFile? image = await picker.pickImage(source: source);
       if (image != null) {
         print("[UITrace] Single image picked: ${image.path}");
+        AnalyticsService().logPhotoSource(source: 'camera');
         setState(() {
           _selectedImages.add(image);
         });
@@ -1098,6 +1096,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final List<XFile> images = await picker.pickMultiImage();
       if (images.isNotEmpty) {
         print("[UITrace] Multi images picked: ${images.length}");
+        AnalyticsService().logPhotoSource(source: 'library');
         setState(() {
           _selectedImages.addAll(images);
         });
@@ -1610,6 +1609,17 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  DecorationImage? _tryBase64Image(String base64) {
+    try {
+      return DecorationImage(
+        image: MemoryImage(base64Decode(base64)),
+        fit: BoxFit.cover,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   String _formatExpiry(DateTime date) {

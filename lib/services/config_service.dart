@@ -112,12 +112,12 @@ class ConfigService {
   String getAnnouncementForLocale(String languageCode) {
     final keyMap = {
       'zh': 'announcement_zh',
+      'zh_Hans': 'announcement_zh_hans',
       'en': 'announcement_en',
       'ja': 'announcement_ja',
     };
 
-    // 簡體中文（zh_Hans）特殊處理
-    final key = languageCode == 'zh' ? 'announcement_zh' : keyMap[languageCode];
+    final key = keyMap[languageCode];
     final localizedText = _remoteConfig.getString(key ?? 'announcement_en').trim();
 
     if (localizedText.isNotEmpty) return localizedText;

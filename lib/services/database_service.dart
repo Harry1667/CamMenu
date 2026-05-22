@@ -222,6 +222,34 @@ class DatabaseService {
       return null;
     }
   }
+  /// 取得 Firestore 記錄的首次安裝日期（防試用期被 reinstall 繞過）
+  Future<DateTime?> getFirstInstallDate(String uid) async {
+    try {
+      final doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists && doc.data() != null) {
+        final ts = doc.data()!['first_install_date'];
+        if (ts is Timestamp) return ts.toDate();
+      }
+      return null;
+    } catch (e) {
+      debugPrint("❌ getFirstInstallDate failed: $e");
+      return null;
+    }
+  }
+
+  /// 寫入首次安裝日期（僅首次；已存在時不覆蓋）
+  Future<void> setFirstInstallDate(String uid, DateTime date) async {
+    try {
+      final doc = await _firestore.collection('users').doc(uid).get();
+      if (doc.exists && doc.data()?['first_install_date'] != null) return;
+      await _firestore.collection('users').doc(uid).set({
+        'first_install_date': date,
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint("❌ setFirstInstallDate failed: $e");
+    }
+  }
+
   /// [NEW] 更新用戶今日用量 (Sync Usage to Cloud)
   Future<void> updateUserDailyUsage(String uid, int usage, String date) async {
     try {

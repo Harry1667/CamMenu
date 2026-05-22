@@ -358,6 +358,11 @@ class StorageService {
     return now;
   }
 
+  Future<void> setFirstInstallDate(DateTime date) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_firstInstallDateKey, date.millisecondsSinceEpoch);
+  }
+
   /// True if the user is still within their `trialDays`-day trial window.
   Future<bool> isInTrialPeriod(int trialDays) async {
     if (trialDays <= 0) return false;

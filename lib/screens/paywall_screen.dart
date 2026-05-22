@@ -110,6 +110,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     final l10n = AppLocalizations.of(context)!;
     try {
       await _purchaseService.restorePurchases();
+      AnalyticsService().logRestoreSuccess();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(l10n.restoreSent)),
@@ -117,6 +118,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       }
     } catch (e) {
       debugPrint('Restore error: $e');
+      AnalyticsService().logRestoreFailed(reason: e.toString());
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -179,6 +181,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         return;
       }
       _clearPurchaseHandlers();
+      context.read<AppProvider>().refreshProStatus();
       setState(() => _isLoading = false);
     });
 
@@ -335,7 +338,10 @@ class _PaywallScreenState extends State<PaywallScreen> {
         children: [
           IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white54, size: 26),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () {
+              AnalyticsService().logPaywallClosed();
+              Navigator.pop(context);
+            },
           ),
           TextButton(
             onPressed: _restore,
@@ -424,12 +430,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   ? PurchaseService.weeklyPassId
                   : PurchaseService.annualPassId;
             });
+            AnalyticsService().logPaywallTabSwitched(tab: 'subscription');
           }),
           _buildTab(AppLocalizations.of(context)!.oneTimeTab, _tab == PaywallTab.oneTime, () {
             setState(() {
               _tab = PaywallTab.oneTime;
               _selectedId = PurchaseService.lifetimeId;
             });
+            AnalyticsService().logPaywallTabSwitched(tab: 'one_time');
           }),
         ],
       ),

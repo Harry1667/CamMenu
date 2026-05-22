@@ -185,6 +185,17 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
        if (_isDisposed) return;
        if (user != null) {
          print("[AppProvider] User Logged In: ${user.uid} -> Syncing Subscription...");
+
+         // 0. Sync first_install_date (anti-reinstall trial abuse)
+         final localDate = await _storageService.getOrSetFirstInstallDate();
+         final firestoreDate = await DatabaseService().getFirstInstallDate(user.uid);
+         if (firestoreDate != null && firestoreDate.isBefore(localDate)) {
+           await _storageService.setFirstInstallDate(firestoreDate);
+           print("[AppProvider] first_install_date restored from Firestore: $firestoreDate");
+         } else {
+           await DatabaseService().setFirstInstallDate(user.uid, localDate);
+         }
+
          // 1. Fetch from Cloud
          final subData = await DatabaseService().getUserSubscription(user.uid);
          if (subData != null) {
@@ -298,9 +309,10 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
     final wasPro = _isPro; // Previous state
     final previousType = _subscriptionType;
     
-    _isPro = await _storageService.isProUser(); 
-    _proExpirationDate = await _storageService.getProExpiration(); 
+    _isPro = await _storageService.isProUser();
+    _proExpirationDate = await _storageService.getProExpiration();
     _subscriptionType = await _storageService.getSubscriptionType(); // [NEW]
+    AnalyticsService().setProStatus(isPro: _isPro, subscriptionType: _subscriptionType);
 
     // Check for expiration transition (Was Pro -> Now Not Pro)
     if (wasPro && !_isPro) {
@@ -417,6 +429,7 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
   void setTargetCurrency(String currency) {
       _targetCurrency = currency;
       _storageService.saveTargetCurrency(currency);
+      AnalyticsService().logCurrencyChanged(currency: currency);
       notifyListeners();
   }
   
@@ -756,6 +769,7 @@ class AppProvider with ChangeNotifier, WidgetsBindingObserver {
 
     print("[AppProvider] Infer language: $lang");
 
+    AnalyticsService().logVoicePlaybackUsed();
     await _ttsService.speak(item.originalName, lang);
   }
   
