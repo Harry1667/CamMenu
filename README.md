@@ -23,3 +23,31 @@ AI 相機點餐 iOS App — 拍攝實體菜單或餐點照片，AI 自動識別�
 flutter pub get
 flutter run
 ```
+
+---
+
+## English
+
+An AI camera-ordering iOS app. Snap a paper menu or a photo of a dish; AI parses it and builds the ordering UI. Includes a waiter-mode dashboard, subscription tiers, and an ad system.
+
+### Features
+- **AI menu recognition**: take a photo or pick from album; AI parses items, categories, and prices
+- **Self-ordering**: add to cart → confirm → submit (with allergen filtering and budget cap)
+- **Waiter mode**: backend order management
+- **Order history**: review past orders
+- **Voice readout** (Pro): TTS reads dish details
+- **Languages**: Chinese / English / Japanese
+- **Subscription**: Daily / Weekly / Monthly Pass via In-App Purchase
+
+### Tech stack
+- Flutter (iOS primary, Android compatible)
+- Firebase (Auth + Firestore + Remote Config + Analytics + Crashlytics)
+- ProxyCLI (AI: Gemini 2.5 Flash → GPT-4o-mini → Claude Haiku rotation)
+- AdMob (interstitials for free users)
+- sqflite + shared_preferences (local storage)
+
+### Quick start
+```bash
+flutter pub get
+flutter run
+```
